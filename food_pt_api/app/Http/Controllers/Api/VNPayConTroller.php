@@ -9,8 +9,8 @@ class VNPayConTroller extends Controller
 {
     public function createPayment(Request $request)
     {
-        $vnp_TmnCode = "CUQPKO1T"; //Mã định danh merchant kết nối (Terminal Id)
-        $vnp_HashSecret = "9Y90YPMR357XVC99TSWSDQ3MR4OE9HGE";
+        $vnp_TmnCode = "WNXIQUTX"; //Mã định danh merchant kết nối (Terminal Id)
+        $vnp_HashSecret = "DOGHF13DGKWT0UXUML05NM5O09YI6FAL";
         $vnp_Url = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"; // URL test
         $vnp_Returnurl = route('vnpay.return'); // Link callback
 
