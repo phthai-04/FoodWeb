@@ -1,0 +1,73 @@
+
+
+.login_page{
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.login_box{
+    width: 300px;
+    padding: 15px;
+
+}
+
+.lb_top{
+    display: flex;
+    align-items: center;
+    margin-bottom: 20px;
+}
+.lb_top>span{
+    display: block;
+    font-weight: 1000;
+    font-size: 20px;
+    margin-left: 5px;
+}
+.lb_top>img{
+    display: block;
+    width: 60px;
+    border-radius: 50%;
+}
+.lb_bottom>input,.div_input_password>input{
+    display: block;
+    width: 100%;
+    padding: 10px 15px;
+    border-radius: 5px;
+    border: none;
+    outline: none;
+    box-shadow: rgba(60, 64, 67, 0.3) 0px 1px 2px 0px, rgba(60, 64, 67, 0.15) 0px 1px 3px 1px;
+    margin-bottom: 10px;
+    font-size: 17px;
+}
+.div_btn_login{
+    text-align: center;
+}
+.div_btn_login>span{
+    margin-left: 0 !important;
+    background-color: #7c645c;
+    color: rgb(192, 158, 119);
+}
+/*  */
+.div_input_password {
+    position: relative;
+    width: 100%;
+}
+
+.div_input_password>input {
+    padding-right: 40px;
+}
+
+.toggle_icon {
+    position: absolute;
+    right: 10px;
+    top: 57%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: #4E342E;
+}
+
+.mess{
+    margin-top: 10px;
+    color: red;
+    text-align: center;
+}

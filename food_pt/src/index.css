@@ -1,0 +1,27 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap');
+:root{
+  --priFont: "Nunito", sans-serif;
+}
+*{
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: var(--priFont);
+
+}
+/* html,body{
+  overflow-x: hidden;
+} */
+body{
+  position: relative;
+
+}
+body::-webkit-scrollbar {
+  display: none;
+}
+/* Nâu đất đậm	#4E342E
+Nâu cà phê	#6D4C41
+Nâu sữa	#A1887F
+Nâu be nhạt	#D7CCC8
+Nâu gỗ	#8D6E63 
+name 20 ky tu thoi*/

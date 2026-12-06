@@ -1,0 +1,218 @@
+
+.loading{
+    text-align: center;
+}
+.none{
+    display: none;
+}
+.loader {
+    margin-top: 20px;
+    width: 48px;
+    height: 48px;
+    display: inline-block;
+    position: relative;
+    border: 2px solid #000000;
+    box-sizing: border-box;
+    animation: rotation 2s linear infinite;
+}
+.loader::after,
+.loader::before {
+    content: '';  
+    box-sizing: border-box;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: auto;
+    border: 2px solid #FF3D00;
+    width: 38px;
+    height: 38px;
+    animation: rotationBack 1.5s linear infinite;
+    transform-origin: center center;
+}
+.loader::before {
+    width: 28px;
+    height: 28px;
+    border-color: #000000;
+    box-sizing: border-box;
+    animation: rotation 1s linear infinite;
+}
+
+@keyframes rotation {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+} 
+@keyframes rotationBack {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(-360deg);
+  }
+}
+
+   /*  */
+h6{
+    text-align: center;
+    padding-top: 30px;
+}
+/*  */
+.cart_box{
+    padding-top: 100px;
+}
+
+
+.cart_item_list{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* btn_create_order_box */
+.btn_create_order_box{
+    text-align: center;
+    padding: 10px;
+    
+}
+.btn_create_order{
+    display: inline-block;
+    padding: 10px 20px;
+    border-radius: 25px;
+    font-weight: bold;
+    background-color: bisque;
+    color:rgb(146, 146, 84);
+    cursor: pointer;
+    user-select: none;
+}
+.underline{
+    height: 3px;
+    width: 200px;
+    border-radius: 5px;
+    background-color: #eee;
+    margin-left: 50%;
+    transform: translateX(-50%);
+    margin-top: 20px;
+}
+
+/* order_section */
+.op_item_head>div{
+    font-weight: bold;
+}
+.order_section{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    column-gap: 20px;
+}
+
+.op_item{
+    display: flex;
+    align-items: center;
+    column-gap: 15px;
+    padding: 10px;
+    border-bottom: 2px solid #eee;
+}
+.op_item_remove>span{
+    display: inline-block;
+    cursor: pointer;
+    padding: 4px 7px;
+    background-color: #eee;
+    border-radius: 10px;
+}
+/* op_line */
+.op_line{
+    background-color: #eee;
+    border-radius: 5px;
+    width: 4px;
+    height: 80px;
+}
+/* op_line */
+/* order_infor */
+.order_infor>div{
+    padding: 5px 0;
+}
+.span_static{
+    display: inline-block;
+    width: 120px;
+    color: gray;
+}
+.span_dynamic{
+    font-weight: 500;
+}
+/* oi_btn */
+.oi_btn{
+    margin-top: 10px;
+}
+.btn_pay_later,.btn_pay_online{
+    display: inline-block;
+    padding: 10px 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+    color: #fff;
+    font-weight: bold;
+}
+.btn_pay_later{
+    background-color: orange;
+}
+.btn_pay_online{
+    background-color: rgb(7, 174, 7);
+    margin-left: 10px;
+}
+/* oi_btn */
+
+/* ordered_section */
+.ordered_section{
+    padding-top: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;    
+}
+.ordered_section>span{
+    font-size: 20px;
+    font-weight: bold;
+}
+.ordered_item_head>div{
+    font-weight: bold;
+}
+.ordered_item{
+    background-color: #fff;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    column-gap: 10px;
+    padding: 10px;
+    border-bottom: 2px solid #eee;
+    cursor: pointer;
+}
+.ordered_item:hover{
+    background-color: #eee;
+}
+.ordered_products_active{
+    visibility: visible !important; 
+    opacity: 1 !important;
+}
+.ordered_products{
+    z-index: 20;
+    position: absolute;
+    background-color: #fff;
+    padding: 10px;
+    top: 100%;
+    border-top: 2px solid #eee;
+    width: 100%;
+    visibility: hidden;
+    opacity: 0;
+    transition: .3s;
+    box-shadow: rgba(50, 50, 93, 0.25) 0px 6px 12px -2px, rgba(0, 0, 0, 0.3) 0px 3px 7px -3px;
+}
+.ordered_products_item{
+    text-align: center;
+    padding: 5px;
+}
+/* ordered_section */

@@ -1,0 +1,22 @@
+/* Nâu đất đậm	#4E342E
+Nâu cà phê	#6D4C41
+Nâu sữa	#A1887F
+Nâu be nhạt	#D7CCC8
+Nâu gỗ	#8D6E63 
+name 20 ky tu thoi*/
+@import url('https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap');
+
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Nunito", sans-serif;
+
+}
+.w_1 { width: 1%; }.w_2 { width: 2%; }.w_3 { width: 3%; }.w_4 { width: 4%; }.w_5 { width: 5%; }
+.w_6 { width: 6%; }.w_7 { width: 7%; }.w_8 { width: 8%; }.w_9 { width: 9%; }.w_10 { width: 10%; }
+.w_11 { width: 11%; }.w_12 { width: 12%; }.w_13 { width: 13%; }.w_14 { width: 14%; }.w_15 { width: 15%; }
+.w_16 { width: 16%; }.w_17 { width: 17%; }.w_18 { width: 18%; }.w_19 { width: 19%; }.w_20 { width: 20%; }
+.w_21 { width: 21%; }.w_22 { width: 22%; }.w_23 { width: 23%; }.w_24 { width: 24%; }.w_25 { width: 25%; }
+.w_26 { width: 26%; }.w_27 { width: 27%; }.w_28 { width: 28%; }.w_29 { width: 29%; }.w_30 { width: 30%; }
+.w_35 { width: 35%; }

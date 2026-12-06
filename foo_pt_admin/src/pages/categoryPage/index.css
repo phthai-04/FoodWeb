@@ -1,0 +1,104 @@
+.category_page{
+    height: 100%;
+    width: 82%;
+    background-color:bisque;
+    text-align: center;
+}
+.cp_create>h3{
+    padding: 15px;
+}
+.cp_input_box{
+    margin-bottom: 15px;
+}
+.cp_input_box>input{
+    padding: 10px 15px;
+    border-radius: 5px;
+    font-size: 17px;
+    border: none;
+    outline: none;
+    box-shadow: rgba(60, 64, 67, 0.3) 0px 1px 2px 0px, rgba(60, 64, 67, 0.15) 0px 1px 3px 1px;
+    transition: .3s;
+}
+.none{
+    opacity: 0;
+    visibility: hidden;
+}
+.cp_input_box>span,.btn_span{
+    margin-left: 5px;
+    padding: 10px 15px;
+    display: inline-block;
+    border-radius: 5px;
+    background-color: #A1887F;
+    font-weight: 700;
+    color: #4E342E;
+    user-select: none;
+    cursor: pointer;
+    transition: .3s;
+    box-shadow: rgba(60, 64, 67, 0.5) 0px 1px 2px 0px, rgba(60, 64, 67, 0.3) 0px 1px 3px 1px;
+}
+.cp_btn_create{
+    position: absolute;
+
+}
+.btn_span:hover{
+    background-color: #4E342E;
+    color: bisque;
+}
+.cp_list{
+    max-height: 500px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.cp_list::-webkit-scrollbar{
+    display: none;
+}
+.head_list{
+    background-color: transparent !important;
+    font-weight: bold;
+}
+.item{
+    background-color: #fff;
+    padding: 6px;
+    border-radius: 5px;
+    border-bottom: 1px solid bisque;
+    display: flex;
+    align-items: center;
+    
+}
+.hl_number,.hl_category_name,.hl_button{
+    display: inline-block;
+
+}
+.hl_number{
+    width: 50px;
+
+}
+.hl_category_name{
+    width: 250px;
+    text-align: start;
+    padding-left: 20px;
+
+}
+.hl_button{
+    width: 100px;
+}
+.remove_icon,.update_icon{
+    display: inline-block;
+    font-size: 20px;
+    padding: 5px 5px 0px 5px;
+    background-color: #A1887F;
+    color: #fff;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.remove_icon{
+    margin-right: 3px;
+}
+.remove_icon:hover{
+    color: rgb(249, 189, 189);
+}
+.update_icon:hover{
+    color: rgb(175, 238, 178);
+}

@@ -1,0 +1,31 @@
+.sibar{
+    width: 18%;
+    padding: 10px;
+    background-color: #6D4C41;
+    box-shadow: rgb(238, 171, 46) -1px 12px 15px -10px inset;
+}
+.sibar_list{
+    margin-top: 5px;
+}
+.sibar_list li{
+    list-style: none;
+}
+.sibar_list>li>a{
+    text-decoration: none;
+    padding: 12px 22px;
+    display: flex;
+    align-items: center;
+    color: antiquewhite;
+    font-weight: 600;
+    border-bottom: 1.5px solid antiquewhite;
+    transition: .3s;
+}
+.sibar_list>li>a:hover{
+    background-color: antiquewhite;
+    color: #6D4C41;
+}
+.sibar_list>li>a>svg{
+    margin-right: 3px;
+    font-size: 20px;
+}
+

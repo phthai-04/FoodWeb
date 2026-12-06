@@ -1,0 +1,40 @@
+.mainSlider{
+    padding:  0 25px 25px 25px;
+    overflow-x: hidden !important;
+}
+.slick-arrow{
+    z-index: 10 !important;
+    position: absolute;
+    font-size: 20px !important;
+    display: flex !important;
+    justify-self: center;
+    align-items: center;
+}
+.slick-prev{
+    left: 0.5% !important;
+    top: 50%;
+    transform: translateY(-50%);
+}
+.slick-prev::before,.slick-next::before{
+    font-size: 40px !important;
+}
+
+.slick-next{
+    right: 2.2% !important;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.slide>img{
+    border-radius: 10px;
+    width: 100%;
+    height: 500px;
+    object-fit: cover;
+}
+
+.slick-dots li button::before{
+    font-size: 10px !important;
+}
+.slick-dots li.slick-active button::before{
+    color: #4E342E !important;
+}

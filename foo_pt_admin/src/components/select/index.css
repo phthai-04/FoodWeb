@@ -1,0 +1,49 @@
+.select_box{
+    position: relative;
+    margin-top: 5px;
+}
+.select_box .text{
+    width: 170px;
+    padding: 10px 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-radius: 4px;
+    cursor: pointer;
+    background-color: #fff;
+    box-shadow: rgba(60, 64, 67, 0.3) 0px 1px 2px 0px, rgba(60, 64, 67, 0.15) 0px 1px 3px 1px;
+
+}
+.list_option{
+    max-height: 200px;
+    overflow-y: auto;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 9;
+    padding: 0;
+    list-style: none;
+    width: 100%;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    background-color: #fff;
+    visibility: hidden;
+    opacity: 0;
+    transition: .3s;
+    display: none;
+}
+/* .list_option_open */
+.list_option_show{
+    visibility: visible;
+    opacity: 1;
+    display: block;
+}
+.list_option>li{
+    text-align: start;
+    padding: 5px;
+}
+.list_option>li:hover{
+    background-color: #eee;
+}
+.li_selected{
+    background-color: #eee;
+}

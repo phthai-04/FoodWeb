@@ -1,0 +1,125 @@
+.product_detail_section{
+    margin-top: 100px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.product_detail{
+    width: 800px;
+}
+.pd_top{
+    display: flex;
+    box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
+    padding: 10px;
+}
+.p_image{
+    padding: 10px;
+}
+.p_image>img{
+    border-radius: 10px;
+    min-height: 250px;
+    max-width: 250px;
+    object-fit: cover;
+}
+.product_text{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    row-gap: 5px;
+}
+p{
+    margin: 0;
+}
+.p_name{
+    font-weight: bold;
+    font-size: 18px;
+}
+.p_price>span{
+    font-weight: bold;
+}
+.p_disount_percent>span{
+    font-weight: bold;
+    color: red;
+}
+.p_true_price{
+    font-weight: bold;
+}
+.p_true_price>span{
+    color: red;
+}
+.span_addToCart{
+    padding: 10px 15px;
+    border-radius: 10px;
+    background-color: #A1887F;
+    color: #eee;
+    cursor: pointer;
+    user-select: none;
+    display: inline-block;
+}
+/*  */
+.pd_bottom{
+    margin-top: 20px;
+    padding: 10px;
+}
+.pd_bottom>h4{
+    text-align: center;
+}
+.list_comment{
+    border-bottom: 1px solid rgb(220, 218, 218);
+    padding-bottom: 20px;
+}
+.comment{
+    margin-bottom: 10px;
+    display: flex;
+    align-self: center;
+    column-gap: 5px;
+}
+.line{
+    width: 4px;
+    background-color: #eee;
+    border-radius: 5px;
+}
+.user_icon{
+    display: inline-block;
+    font-size: 18px;
+    background-color: #eee;
+    padding: 10px 14px;
+    border-radius: 25px;
+    color: rgb(169, 168, 168);
+}
+.user_name{
+    margin-left: 3px;
+    color: rgb(169, 168, 168);
+}
+.content{
+    margin-left: 50px;
+}
+.content>span{
+    display: inline-block;
+    padding: 10px;
+    border-radius: 15px;
+    box-shadow: rgba(0, 0, 0, 0.16) 0px 1px 4px;
+    max-width: 720px;
+}
+/* input_comment */
+.input_comment_box{
+    margin-top: 20px;
+    text-align: center;
+}
+.input_comment{
+    outline: none;
+    padding: 10px 15px;
+    width: 70%;
+    border: 1px solid black;
+    border-radius: 10px;
+}
+.btn_post_comment{
+    padding: 10px 15px;
+    border-radius: 10px;
+    background-color: #eee;
+    border: 1px solid #eee;
+    font-weight: bold;
+    cursor: pointer;
+    user-select: none;
+    margin-left: 10px;
+}

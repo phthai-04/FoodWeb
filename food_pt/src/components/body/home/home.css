@@ -1,0 +1,21 @@
+.home{
+    padding-top: 100px;
+    margin: 0;
+    position: relative;
+}
+
+/* filter_box */
+.filter_box{
+    position: sticky;
+    top: 80px;
+    background-color: #fff;
+    z-index: 15;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    column-gap: 15px;
+    box-shadow: rgba(0, 0, 0, 0.15) 0px 2px 8px;
+    padding: 10px;
+}
+
+

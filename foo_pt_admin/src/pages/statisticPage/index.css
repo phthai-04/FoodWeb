@@ -1,0 +1,51 @@
+.stt_page{
+    display: flex;
+    justify-content: space-between;
+}
+.stt{
+    padding: 10px;
+}
+.sttit_divide{
+    display: flex;
+    justify-content: center;
+    column-gap: 10px;
+}
+.se_title{
+    padding-top: 5px;
+}
+.number_im{
+    padding: 5px;
+    background-color: #68463e;
+    color: bisque;
+    border-radius: 5px;
+}
+.done{
+    color: rgb(59, 255, 59);
+}
+.not_done{
+    color: #ff6745;
+}
+.revenue{
+    color: rgb(255, 208, 0);
+}
+.bold{
+    font-weight: bold;
+}
+.stt_item{
+    background-color: #fff;
+    padding: 0 10px 10px 10px;
+    border-radius: 5px;
+    margin-top: 3px;
+}
+.ssi{
+    margin-top: 5px;
+}
+.ssi>h4{
+    padding: 7px;
+}
+.ssi>div>div{
+    padding: 10px;
+    background-color: #fff;
+    margin-top: 2px;
+    border-radius: 5px;
+}

@@ -1,0 +1,4 @@
+.App{
+    overflow-y: hidden;
+    max-height: 100vh;
+}
