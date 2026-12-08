@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\StoreSetting;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Order;
@@ -9,6 +10,7 @@ class VNPayConTroller extends Controller
 {
     public function createPayment(Request $request)
     {
+        abort_unless(StoreSetting::current()->vnpay_enabled, 503, 'VNPay đang tạm ngưng.');
         $vnp_TmnCode = "WNXIQUTX"; //Mã định danh merchant kết nối (Terminal Id)
         $vnp_HashSecret = "DOGHF13DGKWT0UXUML05NM5O09YI6FAL";
         $vnp_Url = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"; // URL test
@@ -68,6 +70,7 @@ class VNPayConTroller extends Controller
 
     public function vnpayReturn(Request $request)
     {
+        abort_unless(StoreSetting::current()->vnpay_enabled, 503, 'VNPay đang tạm ngưng.');
         $inputData = $request->all();
 
         if ($inputData['vnp_ResponseCode'] == '00') {

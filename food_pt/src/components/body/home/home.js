@@ -1,70 +1,226 @@
-import React, { useEffect, useState } from 'react';
-import MainSlider from "./slider/slider";
-import "slick-carousel/slick/slick.css"; 
-import "slick-carousel/slick/slick-theme.css";
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { FiArrowDown, FiCheck, FiChevronDown, FiGrid, FiList, FiTag } from 'react-icons/fi';
+import foods from '../../../assets/images/foods.png';
+import { CategoriesApi, ProductsApi } from '../../../axios/user_api';
+import ListProduct from './listproduct/listproduct';
 import './home.css';
-import Select from "../../select/select";
-import ListProduct from "./listproduct/listproduct";
-import { CategoriesApi,ProductsApi } from '../../../axios/user_api';
-const HomePage=()=>{
 
-    const [categories,setCategories]=useState([]);
-    const [products,setProducts]=useState([]);
-    
-    useEffect(()=>{
-        getAllCategories();
-        getAllProducts();
-    },[]);
+const initialFilters = { category: '', price: '', sort: 'with-photo', offers: false };
+const priceOptions = [
+    ['', 'Mọi mức giá'],
+    ['under-30', 'Dưới 30.000 ₫'],
+    ['30-60', '30.000 – 60.000 ₫'],
+    ['over-60', 'Trên 60.000 ₫'],
+];
+const sortOptions = [
+    ['with-photo', 'Có ảnh trước'],
+    ['newest', 'Mới nhất'],
+    ['price-asc', 'Giá thấp đến cao'],
+    ['price-desc', 'Giá cao đến thấp'],
+    ['discount', 'Giảm giá nhiều nhất'],
+];
 
-    const getAllCategories = async ()=>{
-        let res= await CategoriesApi();
-        setCategories(res.data);
+function FilterPicker({ label, icon: Icon, options, value, onChange }) {
+    const details = useRef(null);
+    const trigger = useRef(null);
+
+    function close(restoreFocus) {
+        details.current.open = false;
+        if (restoreFocus) trigger.current.focus();
     }
-    const getAllProducts = async ()=>{
-        let res= await ProductsApi();
-        setProducts(res.data);
-    }
-    // const products = [
-    //     {id:1,categoryId:4,name:"Bánh mì thịt",price:20000,discountPercent:10,image:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRhbQXEWtKeg_JHXqUGZHHUa_kivnUpsYAOFQ&s"},
-    //     {id:2,categoryId:2,name:"Phở bò tái",price:45000,discountPercent:15,image:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSllD2z8BPRrWTSaqHtsrJwkwDklQhztj1iDQ&s"},
-    //     {id:3,categoryId:2,name:"Bún chả Hà Nội",price:40000,discountPercent:20,image:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRj_rd9exU3GIVoYzgXgZEkyFJJWDKNvKMcig&s"},
-    //     {id:4,categoryId:2,name:"Cơm gà xối mỡ",price:35000,discountPercent:5,image:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQtXY-ByZ_U9L5Oz3J3pBPU50cVwzUHzKsqDENkonF6YPX2VKRzVEe08hGDZaco9EZmD9c&usqp=CAU"},
-    //     {id:5,categoryId:5,name:"Trà sữa trân châu",price:30000,discountPercent:25,image:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWDj8EEdx-VKT2qdHi2jSoKxT0XqrOre7CyP112es-Kx7pdT9DNS0uh0LUgiZs4OcaD9U&usqp=CAU"},
-    //     {id:6,categoryId:4,name:"Bánh cuốn",price:25000,discountPercent:0,image:"https://i.vietgiaitri.com/2019/12/16/dong-ve-nho-banh-cuon-nong-7bd887.jpg"},
-    //     {id:7,categoryId:2,name:"Phở gà",price:40000,discountPercent:10,image:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR8kL0MeRnFTrfrbdB62b8cNWT_pdFOX6q8_Q&s"},
-    //     {id:8,categoryId:2,name:"Bún bò Huế",price:48000,discountPercent:12,image:"https://kinhdoamthuc.com/wp-content/uploads/2023/07/bun-bo-hue-1_1628650972.jpg"},
-    //     {id:9,categoryId:2,name:"Cơm tấm sườn bì",price:50000,discountPercent:20,image:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSq9p0BCp5U2AT0K8qckTi3YVK_ekusRdcowQ&s"},
-    //     {id:10,categoryId:5,name:"Sinh tố xoài",price:25000,discountPercent:0,image:"https://tiki.vn/blog/wp-content/uploads/2023/03/cach-lam-sinh-to-xoai.jpg"}
-    // ];
 
-    const prices=[
-        {id:0,name:"0-99"},
-        {id:1,name:"100-199"},
-        {id:2,name:"200-299"},
-        {id:3,name:"299-500"},
-    ]
+    useEffect(() => {
+        function dismiss(event) {
+            if (!details.current.contains(event.target)) close(false);
+        }
+        document.addEventListener('pointerdown', dismiss);
+        return () => document.removeEventListener('pointerdown', dismiss);
+    }, []);
 
-
-
-    return(
-        <div className="home">
-            <MainSlider/>
-            <div className="filter_box">
-                <div>Chúng tôi có rất nhiều món ngon</div>
-                {
-                    categories.length>0?<Select data={categories}/>:''
+    return (
+        <details className="menu-picker" name="menu-filters" ref={details}
+            onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) close(false);
+            }}
+            onKeyDown={(event) => {
+                if (event.key === 'Escape' && details.current.open) {
+                    event.preventDefault();
+                    close(true);
                 }
-                <Select data={prices}/>
+            }}>
+            <summary ref={trigger}>
+                <Icon aria-hidden="true" />
+                <span><small>{label}</small><strong>{options.find(([key]) => key === value)?.[1] ?? options[0][1]}</strong></span>
+                <FiChevronDown className="menu-picker-chevron" aria-hidden="true" />
+            </summary>
+            <div className="menu-picker-options" role="group" aria-label={label}>
+                {options.map(([key, optionLabel]) => (
+                    <button type="button" key={key} aria-pressed={value === key}
+                        onClick={() => { onChange(key); close(true); }}>
+                        {optionLabel}
+                        {value === key && <FiCheck aria-hidden="true" />}
+                    </button>
+                ))}
             </div>
-            {
-                categories?.map((category,index)=>{
-                    if(category.id===1) return null;
-                    let list_product=products?.filter((product)=>product.category_id===category.id);
-                    return <ListProduct key={index} category={category} products={list_product} />;
-                })
+        </details>
+    );
+}
 
+function MenuResults({ query, filters, categories }) {
+    const [page, setPage] = useState(1);
+    const [result, setResult] = useState({ items: [], page: 0, lastPage: 1, total: 0 });
+    const [error, setError] = useState(false);
+    const [retry, setRetry] = useState(0);
+    const moreButton = useRef(null);
+    const loading = result.page !== page && !error;
+    const hasMore = result.page > 0 && result.page < result.lastPage;
+
+    useEffect(() => {
+        const controller = new AbortController();
+        ProductsApi({
+            page,
+            q: query || undefined,
+            category: filters.category || undefined,
+            price: filters.price || undefined,
+            sort: filters.sort,
+            offers: filters.offers ? 1 : undefined,
+        }, controller.signal).then(({ data }) => {
+            if (controller.signal.aborted) return;
+            setResult((previous) => ({
+                items: page === 1 ? data.data : [...previous.items, ...data.data],
+                page: data.current_page,
+                lastPage: data.last_page,
+                total: data.total,
+            }));
+        }).catch(() => {
+            if (!controller.signal.aborted) setError(true);
+        });
+        return () => controller.abort();
+    }, [query, filters, page, retry]);
+
+    useEffect(() => {
+        const button = moreButton.current;
+        if (!button || loading || error || typeof IntersectionObserver === 'undefined') return;
+        const observer = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting) {
+                observer.disconnect();
+                setPage(page + 1);
             }
+        }, { rootMargin: '180px' });
+        observer.observe(button);
+        return () => observer.disconnect();
+    }, [page, loading, error, hasMore]);
+
+    return (
+        <div className="menu-results" aria-busy={loading}>
+            <p className="menu-count" aria-live="polite">
+                {result.page > 0 ? `${result.total} món` : loading ? 'Đang tải thực đơn…' : ''}
+            </p>
+            <ListProduct products={result.items} categories={categories} />
+            {loading && page === 1 && (
+                <div className="menu-grid" aria-hidden="true">
+                    {Array.from({ length: 4 }, (_, index) => <div className="menu-skeleton" key={index} />)}
+                </div>
+            )}
+            {!loading && !error && result.total === 0 && (
+                <p className="menu-message">Không tìm thấy món phù hợp. Hãy thử từ khóa hoặc bộ lọc khác.</p>
+            )}
+            {error && (
+                <div className="menu-message">
+                    <p role="alert">Chưa tải được thực đơn.</p>
+                    <button type="button" onClick={() => { setError(false); setRetry(retry + 1); }}>Thử lại</button>
+                </div>
+            )}
+            {hasMore && !error && (
+                <div className="menu-more">
+                    <button type="button" ref={moreButton} disabled={loading} onClick={() => setPage(page + 1)}>
+                        {loading ? 'Đang tải thêm…' : 'Xem thêm món'}
+                    </button>
+                </div>
+            )}
         </div>
     );
 }
-export default HomePage;
+
+export default function HomePage() {
+    const [params] = useSearchParams();
+    const query = (params.get('q') ?? '').trim();
+    const [filters, setFilters] = useState(initialFilters);
+    const [categories, setCategories] = useState([]);
+    const [categoryError, setCategoryError] = useState(false);
+    const [filterPinned, setFilterPinned] = useState(false);
+    const filterPanel = useRef(null);
+
+    useEffect(() => {
+        const panel = filterPanel.current;
+        let frame = null;
+
+        function update() {
+            frame = null;
+            const stickyTop = parseFloat(getComputedStyle(panel).top);
+            setFilterPinned(panel.getBoundingClientRect().top <= stickyTop + 0.5);
+        }
+
+        function scheduleUpdate() {
+            if (frame === null) frame = requestAnimationFrame(update);
+        }
+
+        update();
+        window.addEventListener('scroll', scheduleUpdate, { passive: true });
+        window.addEventListener('resize', scheduleUpdate);
+        return () => {
+            window.removeEventListener('scroll', scheduleUpdate);
+            window.removeEventListener('resize', scheduleUpdate);
+            if (frame !== null) cancelAnimationFrame(frame);
+        };
+    }, []);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        CategoriesApi(controller.signal)
+            .then(({ data }) => { if (!controller.signal.aborted) setCategories(data); })
+            .catch(() => { if (!controller.signal.aborted) setCategoryError(true); });
+        return () => controller.abort();
+    }, []);
+
+    function changeFilter(name, value) {
+        setFilters((previous) => ({ ...previous, [name]: value }));
+    }
+
+    return (
+        <main className="menu-home">
+            <div className="menu-shell">
+                <section className="menu-hero" aria-labelledby="menu-title">
+                    <div className="menu-hero-copy">
+                        <h1 id="menu-title">Hôm nay<br />ăn gì?</h1>
+                        <a href="#thuc-don">Khám phá thực đơn <FiArrowDown aria-hidden="true" /></a>
+                    </div>
+                    <img src={foods} alt="Các món ăn bày trên bàn" fetchPriority="high" />
+                </section>
+
+                <section id="thuc-don" className="menu-catalog" aria-labelledby="catalog-title">
+                    <h2 id="catalog-title">Thực đơn</h2>
+                    <div ref={filterPanel} className={`menu-filter-panel${filterPinned ? ' menu-filter-pinned' : ''}`}>
+                        <div className="menu-controls">
+                            <FilterPicker label="Danh mục" icon={FiGrid}
+                                options={[[ '', 'Tất cả món' ], ...categories.map(({ id, name }) => [String(id), name])]}
+                                value={filters.category} onChange={(value) => changeFilter('category', value)} />
+                            <FilterPicker label="Khoảng giá" icon={FiTag} options={priceOptions}
+                                value={filters.price} onChange={(value) => changeFilter('price', value)} />
+                            <FilterPicker label="Sắp xếp" icon={FiList} options={sortOptions}
+                                value={filters.sort} onChange={(value) => changeFilter('sort', value)} />
+                            <label className="menu-offers">
+                                <input type="checkbox" checked={filters.offers}
+                                    onChange={(event) => changeFilter('offers', event.target.checked)} />
+                                Đang giảm giá
+                            </label>
+                        </div>
+                    </div>
+                    {categoryError && <p role="status">Chưa tải được danh mục món ăn.</p>}
+                    <MenuResults key={JSON.stringify([query, filters])} query={query} filters={filters} categories={categories} />
+                </section>
+            </div>
+        </main>
+    );
+}

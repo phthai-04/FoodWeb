@@ -22,6 +22,10 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'number',
+        'address',
+        'requires_email_verification',
+        'google_sub',
     ];
 
     /**
@@ -30,8 +34,11 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $hidden = [
+        'is_admin',
+        'admin_role',
         'password',
         'remember_token',
+        'google_sub',
     ];
 
     /**
@@ -44,7 +51,14 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
+            'requires_email_verification' => 'boolean',
         ];
+    }
+
+    public function needsDeliveryProfile(): bool
+    {
+        return $this->requires_email_verification && (blank($this->number) || blank($this->address));
     }
 
     public function cart()

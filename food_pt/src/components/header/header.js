@@ -1,66 +1,150 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from 'react';
+import { FiArrowRight, FiLogOut, FiSearch, FiShoppingBag, FiUser, FiX } from 'react-icons/fi';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import logo from '../../assets/images/logo.png';
+import { getUserCurrentApi, logoutApi } from '../../axios/user_api';
+import { getAccessToken, setAccessToken, useAccessToken } from '../../func/session';
+import { fetchCart, resetCart } from '../../redux/slice/cartSlice';
 import './header.css';
-import Logo from '../../assets/images/logo.png';
-import { FiSearch } from "react-icons/fi";
-import { FaRegUser } from "react-icons/fa";
-import { FaRegHeart } from "react-icons/fa";
-import { RiShoppingCartLine } from "react-icons/ri";
-import {Link, useLocation} from 'react-router-dom';
-import { useSelector,useDispatch } from "react-redux";
-import { fetchCart } from "../../redux/slice/cartSlice";
-const  Header=()=>{
-    const [showSearchBar,setShowSearchBar]=useState(false);
-    const currentLocation=useLocation();
-    const currentPath=currentLocation.pathname;
-    const cartQuantity=useSelector((state)=>state.cart.quantity);
-    let username='Chưa đăng nhập';
-    const dispatch=useDispatch();
-    useEffect(()=>{
-        dispatch(fetchCart());
-    },[dispatch]);
-    if(localStorage.getItem('username')){
-        username=localStorage.getItem('username');
+
+export default function Header({ profileRevision }) {
+    const location = useLocation();
+    const navigate = useNavigate();
+    const dispatch = useDispatch();
+    const cartQuantity = useSelector((state) => state.cart.quantity);
+    const token = useAccessToken();
+    const [verifiedSession, setVerifiedSession] = useState(null);
+    const username = token && verifiedSession?.token === token ? verifiedSession.name : null;
+    const profileRequired = username && verifiedSession.revision === profileRevision && verifiedSession.profileRequired;
+    const query = location.pathname === '/' ? new URLSearchParams(location.search).get('q') ?? '' : '';
+    const [searchTerm, setSearchTerm] = useState(query);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const searchInput = useRef(null);
+    const searchToggle = useRef(null);
+
+    useEffect(() => {
+        dispatch(resetCart());
+        if (!token) {
+            setVerifiedSession(null);
+            return;
+        }
+        const controller = new AbortController();
+        getUserCurrentApi(controller.signal).then(({ data }) => {
+            if (controller.signal.aborted || getAccessToken() !== token) return;
+            setVerifiedSession({ token, name: data.name, profileRequired: data.profile_required, revision: profileRevision });
+            if (!data.profile_required) dispatch(fetchCart());
+        }).catch((error) => {
+            if (controller.signal.aborted || getAccessToken() !== token) return;
+            if (error.response?.status === 401) setAccessToken(null);
+        });
+        return () => controller.abort();
+    }, [dispatch, token, profileRevision]);
+
+    useEffect(() => {
+        if (profileRequired && location.pathname !== '/complete-profile') {
+            navigate('/complete-profile', {
+                replace: true,
+                state: { from: location.pathname + location.search + location.hash },
+            });
+        }
+    }, [profileRequired, location, navigate]);
+
+    useEffect(() => setSearchTerm(query), [query]);
+
+    useEffect(() => {
+        if (searchOpen) searchInput.current.focus();
+    }, [searchOpen]);
+
+    useEffect(() => {
+        if (location.pathname !== '/' || location.hash !== '#thuc-don') return;
+        const frame = requestAnimationFrame(() => document.getElementById('thuc-don')?.scrollIntoView());
+        return () => cancelAnimationFrame(frame);
+    }, [location]);
+
+    function searchMenu(event) {
+        event.preventDefault();
+        const term = searchTerm.trim();
+        const params = new URLSearchParams(term ? { q: term } : {});
+        navigate({ pathname: '/', search: params.toString(), hash: '#thuc-don' });
+        if (searchOpen) searchToggle.current.focus();
+        setSearchOpen(false);
     }
-    return(
-        <>
-        <div className="header row">
-            {/* logo */}
-            <div className="header_logo col-1 col-xl-1 col-lg-1 col-md-1 col-sm-1">
-                <img src={Logo} alt="logo"/>
-            </div>
-            {/* navbar */}
-            <div className="nav_bar col-5 col-xl-3 col-lg-3 col-md-4 col-sm-4">
-                   <Link to={"/"} className={`home ${currentPath==='/'?'link_active':''}`}>Trang chủ</Link>
-                    <Link  to={"/about"} className={`about ${currentPath==='/about'?'link_active':''}`}>Thông tin</Link>
-            </div>
-            {/* navbar */}
-            <div className="header_center col-1 col-xl-4 col-lg-4 col-md-4 col-sm-3">
-                <div className={`search_bar ${showSearchBar?'search_active':''}`}>
-                    <input type="text" id="search_input" placeholder="Tìm món ăn bạn thích ..."/>
-                    <button className="search_button"><FiSearch /></button>
+
+    function signOut() {
+        setAccessToken(null);
+        setVerifiedSession(null);
+        dispatch(resetCart());
+        navigate('/');
+        logoutApi(token).catch(() => {
+            // End the local session even if the server is temporarily unavailable.
+        });
+    }
+
+    return (
+        <header className="site-header" onKeyDown={(event) => {
+            if (event.key === 'Escape' && searchOpen) {
+                setSearchOpen(false);
+                searchToggle.current.focus();
+            }
+        }}>
+            <div className="site-header-inner">
+                <Link to="/" className="site-brand" aria-label="Food PT, trang chủ" onClick={() => setSearchOpen(false)}>
+                    <img src={logo} width="42" height="42" alt="" />
+                    <span>Food PT</span>
+                </Link>
+
+                <nav className="site-nav" aria-label="Điều hướng chính">
+                    <NavLink to="/" end onClick={() => setSearchOpen(false)}>Trang chủ</NavLink>
+                    <NavLink to="/about" onClick={() => setSearchOpen(false)}>Thông tin</NavLink>
+                </nav>
+
+                <form id="site-search" role="search" aria-label="Tìm trong thực đơn"
+                    className={`site-search ${searchOpen ? 'site-search-open' : ''}`} onSubmit={searchMenu}>
+                    <FiSearch aria-hidden="true" />
+                    <input ref={searchInput} type="search" aria-label="Tìm món ăn"
+                        placeholder="Tìm món bạn thích…" maxLength={100}
+                        value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} />
+                    <button type="submit" aria-label="Tìm kiếm"><FiArrowRight aria-hidden="true" /></button>
+                </form>
+
+                <div className="site-actions">
+                    <button type="button" ref={searchToggle} className="site-action site-search-toggle"
+                        aria-controls="site-search" aria-expanded={searchOpen} aria-label={searchOpen ? 'Đóng tìm kiếm' : 'Mở tìm kiếm'}
+                        onClick={() => setSearchOpen(!searchOpen)}>
+                        {searchOpen ? <FiX aria-hidden="true" /> : <FiSearch aria-hidden="true" />}
+                    </button>
+                    {username ? (
+                        <details className="site-account-menu" onBlur={(event) => {
+                            if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+                        }} onKeyDown={(event) => {
+                            if (event.key === 'Escape') {
+                                event.currentTarget.open = false;
+                                event.currentTarget.querySelector('summary').focus();
+                            }
+                        }}>
+                            <summary className="site-action site-account" aria-label={`Tài khoản ${username}`}>
+                                <FiUser aria-hidden="true" />
+                                <span>{username}</span>
+                            </summary>
+                            <button type="button" onClick={signOut}><FiLogOut aria-hidden="true" /> Đăng xuất</button>
+                        </details>
+                    ) : (
+                        <NavLink to="/login" className="site-action site-account" aria-label="Đăng nhập"
+                            onClick={() => setSearchOpen(false)}>
+                            <FiUser aria-hidden="true" />
+                            <span>Đăng nhập</span>
+                        </NavLink>
+                    )}
+                    <NavLink to="/cart" className="site-action site-cart"
+                        aria-label={username && cartQuantity > 0 ? `Giỏ hàng, ${cartQuantity} mục` : 'Giỏ hàng'}
+                        onClick={() => setSearchOpen(false)}>
+                        <FiShoppingBag aria-hidden="true" />
+                        <span className="site-cart-label">Giỏ hàng</span>
+                        {username && cartQuantity > 0 && <span className="site-cart-count" aria-hidden="true">{cartQuantity}</span>}
+                    </NavLink>
                 </div>
             </div>
-            
-            {/* login/logout/cart */}
-            <div className="user_bar col-4 col-xl-4 col-lg-4 col-md-3 col-sm-3">
-                <div className="register div_user_bar_btn div_icon_search">
-                    <button className="user_bar_button icon_search" onClick={()=>setShowSearchBar(!showSearchBar)}><FiSearch/></button>
-                </div>
-                <div className="register div_user_bar_btn">
-                    <Link to={'/login'} className="user_bar_button"><FaRegUser/></Link>
-                    <span className="user_bar_text">{username}</span>
-                </div>
-                <div className="user_love div_user_bar_btn">
-                    <button className="user_bar_button number_btn"><FaRegHeart/><span className="span_quantity">5</span></button>
-                    <span className="user_bar_text">Yêu thích</span>
-                </div>
-                <div className="user_cart div_user_bar_btn">
-                    <Link to={'/cart'} className="user_bar_button number_btn"><RiShoppingCartLine/><span className="span_quantity">{cartQuantity}</span></Link>
-                    <span className="user_bar_text">Giỏ hàng</span>
-                </div>
-            </div>
-        </div>
-        </>
+        </header>
     );
 }
-export default Header;

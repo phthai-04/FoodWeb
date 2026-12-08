@@ -1,15 +1,14 @@
 import './index.css';
 import Logo from '../../assets/images/logo.png';
 import { useNavigate } from 'react-router-dom';
+import { logoutAdminApi } from '../../axios/admin_api';
 
 const HeaderComponent=()=>{
     const navigate=useNavigate();
     const handleLogout=()=>{
-        let logined=localStorage.getItem('logined');
-        if(logined){
-            localStorage.clear();
-            navigate('/');
-        }
+        logoutAdminApi().catch(() => {});
+        localStorage.removeItem('logined');
+        navigate('/', { replace: true });
     }
     return(
         <div className='header'>

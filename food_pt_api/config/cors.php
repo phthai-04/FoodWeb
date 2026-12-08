@@ -6,7 +6,10 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['http://localhost:3000'],
+    'allowed_origins' => [
+        rtrim(env('FRONTEND_URL', 'http://localhost:3000'), '/'),
+        rtrim(env('ADMIN_FRONTEND_URL', 'http://127.0.0.1:3001'), '/'),
+    ],
 
     'allowed_origins_patterns' => [],
 

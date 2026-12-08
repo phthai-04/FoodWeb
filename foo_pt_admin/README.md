@@ -1,70 +1,33 @@
-# Getting Started with Create React App
+# Food PT Admin
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Trang quản trị React dùng API Laravel ở thư mục `food_pt_api`.
 
-## Available Scripts
+## Chạy local
 
-In the project directory, you can run:
+Khởi chạy Laravel trong `food_pt_api`:
 
-### `npm start`
+```powershell
+php artisan migrate
+php artisan serve --host=127.0.0.1 --port=8000
+```
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+Dùng tài khoản quản trị hiện có hoặc tạo tài khoản mới bằng `php artisan admin:create-owner email-cua-ban@example.com`. Lệnh hỏi mật khẩu trực tiếp trên terminal.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+Khởi chạy React trong `foo_pt_admin`:
 
-### `npm test`
+```powershell
+$env:PORT='3001'
+$env:HOST='127.0.0.1'
+npm.cmd start
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Mở http://127.0.0.1:3001. Có thể cấu hình `REACT_APP_API_URL` và `REACT_APP_STOREFRONT_URL` trong `.env.local` để đổi API và liên kết xem món trên cửa hàng. Khi đổi origin admin, cập nhật `ADMIN_FRONTEND_URL` ở Laravel.
 
-### `npm run build`
+## Quyền sử dụng
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+- Quản trị chính có toàn quyền, gồm cài đặt và quản lý nhân viên.
+- Vận hành đơn xem khách hàng, cập nhật tiến độ, hủy đơn và ghi nhận tiền COD.
+- Quản lý thực đơn chỉnh sản phẩm, danh mục, nguyên liệu và duyệt nhận xét.
+- Xem báo cáo truy cập số liệu tổng hợp và tải CSV.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+Tiến độ đơn được lưu riêng với trạng thái thanh toán. Báo cáo tiền đã thu dựa trên các đơn **đặt trong khoảng ngày đã chọn**. VNPay sandbox đang tạm ngưng.

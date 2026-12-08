@@ -7,6 +7,18 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Đăng ký và đăng nhập bằng Google
+
+1. Tạo OAuth client loại **Web application** trong Google Cloud. Thêm `http://127.0.0.1:8000/auth/google/callback` vào **Authorized redirect URIs** khi phát triển local. Nếu ứng dụng Google đang ở chế độ thử nghiệm, thêm tài khoản dùng thử vào danh sách test users. [Hướng dẫn OAuth của Google](https://developers.google.com/identity/openid-connect/openid-connect)
+2. Điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` và `FRONTEND_URL` trong `.env` của Laravel. Giá trị mặc định của `FRONTEND_URL` là `http://localhost:3000`. Callback trong `.env` phải khớp chính xác với callback đã khai báo ở Google Cloud.
+3. Chạy `php artisan migrate` và `php artisan config:clear`. Mở trang Đăng ký và chọn **Tiếp tục với Google**. Sau lần đăng ký đầu tiên, nhập số điện thoại và địa chỉ giao hàng.
+
+Khi triển khai, phục vụ ứng dụng React tại đường dẫn `/auth/google` bằng SPA fallback. Dùng HTTPS cho frontend và callback, đồng thời cấu hình kho session và cache dùng chung nếu Laravel có nhiều máy chủ.
+
+## Đăng ký bằng biểu mẫu email
+
+Trang Đăng ký nhận tên, email, số điện thoại, địa chỉ và mật khẩu Food PT. Người dùng có thể nhập tên Gmail hoặc địa chỉ đầy đủ như `tenban@student.ctuet.edu.vn`. Liên kết xác minh email có hiệu lực 1 giờ. Khi chạy với `MAIL_MAILER=log`, liên kết nằm trong log Laravel ở `storage/logs`. Để gửi thư thật, cấu hình dịch vụ SMTP qua các biến `MAIL_*` trong `.env` rồi chạy `php artisan config:clear`.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

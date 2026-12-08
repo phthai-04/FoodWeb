@@ -1,49 +1,67 @@
 import { useState } from 'react';
-import './login.css';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LoginApi } from '../../axios/user_api';
-import {useNavigate} from 'react-router-dom';
+import { setAccessToken } from '../../func/session';
+import AuthLayout, { requestError } from './auth_layout';
+import { GoogleAuthButton } from './google_auth';
 
-const LoginPage=()=>{
+export default function LoginPage() {
+    const [identifier, setIdentifier] = useState('');
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+    const [needsVerification, setNeedsVerification] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const navigate = useNavigate();
+    const location = useLocation();
 
-    const [username,setUsername]=useState('');
-    const [password,setPassword]=useState('');
-    const [showMessage,setShowMessage]=useState(false);
-    const navigate=useNavigate();
-    const handleLogin= async()=>{
-        if(username && password){
-            let res=await LoginApi(username,password);
-            if(res && res.data.state===200){
-                localStorage.setItem('access_token',res.data.access_token);
-                localStorage.setItem('username',res.data.username);
-                setShowMessage(false);
-                navigate('/');
-            }else{
-                setShowMessage(true);
+    async function handleLogin(event) {
+        event.preventDefault();
+        setBusy(true);
+        setError('');
+        setNeedsVerification(false);
+        try {
+            const { data } = await LoginApi(identifier.trim(), password);
+            if (!data.access_token) {
+                setError('Tên tài khoản, email hoặc mật khẩu không đúng.');
+                return;
             }
+            setAccessToken(data.access_token);
+            const from = location.state?.from ?? '/';
+            if (data.profile_required) {
+                navigate('/complete-profile', { replace: true, state: { from } });
+            } else {
+                navigate(from, { replace: true });
+            }
+        } catch (error) {
+            setNeedsVerification(error.response?.data?.code === 'email_unverified');
+            setError(requestError(error, 'Chưa đăng nhập được. Vui lòng thử lại.'));
+        } finally {
+            setBusy(false);
         }
     }
 
-
-
-    return(
-        <div className='login_box'>
-            <div className='login_box_inside'>
-                <h3>Login</h3>
-                <form method='post'>
-                    <div className='div_label_input'>
-                        <label>Tên tài khoản</label>
-                        <input type='text' id='input_username' value={username} onChange={(event)=>setUsername(event.target.value)} required/>
-                    </div>
-                    <div className='div_label_input'>
-                        <label>Mật khẩu</label>
-                        <input type='text' id='input_password' value={password} onChange={(event)=>setPassword(event.target.value)} required/>
-                    </div>
-                    <span className='btn_login' onClick={()=>handleLogin()}>LOGIN</span>
-                </form>
-                <p className={`mess ${showMessage?'':'none'}`}>Tên tài khoản hoặc mật khẩu không đúng</p>
+    return (
+        <AuthLayout title="Đăng nhập">
+            <GoogleAuthButton>Tiếp tục với Google</GoogleAuthButton>
+            <p className="auth-divider">Hoặc đăng nhập bằng mật khẩu Food PT</p>
+            <form onSubmit={handleLogin}>
+                <label>
+                    Tên tài khoản hoặc email
+                    <input name="username" autoComplete="username" required maxLength={254}
+                        value={identifier} onChange={(event) => setIdentifier(event.target.value)} />
+                </label>
+                <label>
+                    Mật khẩu
+                    <input type="password" name="password" autoComplete="current-password" required
+                        value={password} onChange={(event) => setPassword(event.target.value)} />
+                </label>
+                {error && <p className="auth-error" role="alert">{error}</p>}
+                <button className="auth-submit" disabled={busy}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập'}</button>
+            </form>
+            <div className="auth-links">
+                <p>Chưa có tài khoản? <Link to="/register">Đăng ký</Link></p>
+                {needsVerification && <Link to="/resend-verification" state={{ email: identifier.trim() }}>Gửi lại liên kết xác minh</Link>}
             </div>
-        </div>
+        </AuthLayout>
     );
 }
-
-export default LoginPage;

@@ -1,0 +1,11 @@
+Ingredient illustrations (PNG): OpenMoji, HfG Schwäbisch Gmünd and contributors.
+Source: https://github.com/hfg-gmuend/openmoji/tree/15.1.0/color/618x618
+License: https://creativecommons.org/licenses/by-sa/4.0/
+The files are unmodified.
+
+tomato.jpg: Renee Comet / National Cancer Institute, public domain.
+https://commons.wikimedia.org/wiki/File:Tomato_(1).jpg
+onion.jpg: Rfc1394, public domain.
+https://commons.wikimedia.org/wiki/File:Onions_700x530.jpg
+carrot.jpg: Ranjithkumar Murugesan, CC0 1.0.
+https://commons.wikimedia.org/wiki/File:CARROT.jpg

@@ -1,125 +1,130 @@
-.product_detail_section{
-    margin-top: 100px;
-    display: flex;
+.dish-page {
+    --dish-ink: #26251e;
+    --dish-muted: #695f52;
+    --dish-accent: #a52917;
+    --dish-paper: #fffdf8;
+    --dish-border: #e8dfd3;
+    min-height: 75vh;
+    padding: calc(var(--site-header-height, 73px) + 26px) 24px 52px;
+    background: #f8f4eb;
+    color: var(--dish-ink);
+}
+.dish-page + .site-footer { margin-top: 0; }
+.dish-shell { max-width: 1140px; margin: 0 auto; }
+.dish-back, .dish-comment-login {
+    color: var(--dish-accent);
+    font-size: .94rem;
+    font-weight: 800;
+}
+.dish-back { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 15px; text-decoration: none; }
+.dish-back:hover { text-decoration: underline; }
+.dish-hero, .dish-panel { border: 1px solid var(--dish-border); border-radius: 20px; background: var(--dish-paper); }
+.dish-hero { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); overflow: hidden; }
+.dish-hero-media {
+    --dish-image-inset: clamp(14px, 2.2vw, 26px);
+    position: relative;
+    display: grid;
+    place-items: center;
+    align-self: center;
+    padding: var(--dish-image-inset);
+}
+.dish-hero-media img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    max-height: clamp(175px, 23vw, 280px);
+    border-radius: 16px;
+}
+.dish-discount {
+    position: absolute;
+    top: var(--dish-image-inset);
+    left: var(--dish-image-inset);
+    padding: 5px 11px;
+    border-radius: 20px;
+    color: #fffdf8;
+    background: var(--dish-accent);
+    font-size: .85rem;
+    font-weight: 800;
+}
+.dish-intro { display: grid; align-content: center; justify-items: start; gap: 11px; padding: clamp(16px, 3vw, 32px); }
+.dish-intro h1, .dish-panel h2 {
+    margin: 0;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-weight: 700;
+    letter-spacing: -.045em;
+}
+.dish-intro h1 { font-size: clamp(1.55rem, 3.3vw, 2.7rem); line-height: 1.1; }
+.dish-panel h2 { font-size: clamp(1.55rem, 3vw, 2.25rem); margin-bottom: 15px; }
+.dish-intro > p, .dish-muted { margin: 0; color: var(--dish-muted); }
+.dish-category { color: var(--dish-accent); font-size: .86rem; font-weight: 800; }
+.dish-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.dish-price strong { color: var(--dish-accent); font-size: clamp(1.45rem, 4vw, 2rem); }
+.dish-price del { color: var(--dish-muted); font-size: .95rem; }
+.dish-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.dish-stepper { display: grid; grid-template-columns: 38px minmax(34px, auto) 38px; align-items: center; border: 1px solid var(--dish-border); border-radius: 11px; }
+.dish-stepper button { display: grid; place-items: center; min-height: 42px; border: 0; border-radius: 8px; background: transparent; color: var(--dish-ink); }
+.dish-stepper button:hover:not(:disabled) { background: #fae6db; color: var(--dish-accent); }
+.dish-stepper output { padding: 0 4px; text-align: center; font-weight: 800; }
+.dish-primary {
+    display: inline-flex;
     justify-content: center;
     align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--dish-accent);
+    color: #fffdf8;
+    font-weight: 800;
 }
-.product_detail{
-    width: 800px;
+.dish-primary:hover:not(:disabled) { background: #82200f; }
+.dish-page button:disabled { opacity: .55; cursor: not-allowed; }
+.dish-page :is(a, button, textarea, summary):focus-visible { outline: 2px solid var(--dish-accent); outline-offset: 3px; }
+.dish-intro .dish-success { color: #356849; font-weight: 800; }
+.dish-intro .dish-error, .dish-error { margin: 0; color: var(--dish-accent); }
+
+.dish-panel { margin-top: 16px; padding: clamp(15px, 3vw, 28px); }
+.dish-ingredients, .dish-comments { padding: 0; margin: 0; list-style: none; }
+.dish-ingredient-section {
+    grid-column: 1 / -1;
+    padding: 12px clamp(15px, 3vw, 28px);
+    border-top: 1px solid var(--dish-border);
 }
-.pd_top{
+.dish-ingredient-section h2 { margin: 0 0 10px; font-size: 1.12rem; font-weight: 800; }
+.dish-ingredient-section .dish-muted { font-size: .86rem; }
+.dish-ingredients { display: flex; flex-wrap: wrap; gap: 8px; }
+.dish-ingredients li {
     display: flex;
-    box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
-    padding: 10px;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    padding: 4px 10px 4px 4px;
+    border: 1px solid var(--dish-border);
+    border-radius: 12px;
+    background: #f8f4eb;
+    overflow-wrap: anywhere;
+    font-size: .92rem;
+    font-weight: 800;
 }
-.p_image{
-    padding: 10px;
-}
-.p_image>img{
-    border-radius: 10px;
-    min-height: 250px;
-    max-width: 250px;
-    object-fit: cover;
-}
-.product_text{
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    row-gap: 5px;
-}
-p{
-    margin: 0;
-}
-.p_name{
-    font-weight: bold;
-    font-size: 18px;
-}
-.p_price>span{
-    font-weight: bold;
-}
-.p_disount_percent>span{
-    font-weight: bold;
-    color: red;
-}
-.p_true_price{
-    font-weight: bold;
-}
-.p_true_price>span{
-    color: red;
-}
-.span_addToCart{
-    padding: 10px 15px;
-    border-radius: 10px;
-    background-color: #A1887F;
-    color: #eee;
-    cursor: pointer;
-    user-select: none;
-    display: inline-block;
-}
-/*  */
-.pd_bottom{
-    margin-top: 20px;
-    padding: 10px;
-}
-.pd_bottom>h4{
-    text-align: center;
-}
-.list_comment{
-    border-bottom: 1px solid rgb(220, 218, 218);
-    padding-bottom: 20px;
-}
-.comment{
-    margin-bottom: 10px;
-    display: flex;
-    align-self: center;
-    column-gap: 5px;
-}
-.line{
-    width: 4px;
-    background-color: #eee;
-    border-radius: 5px;
-}
-.user_icon{
-    display: inline-block;
-    font-size: 18px;
-    background-color: #eee;
-    padding: 10px 14px;
-    border-radius: 25px;
-    color: rgb(169, 168, 168);
-}
-.user_name{
-    margin-left: 3px;
-    color: rgb(169, 168, 168);
-}
-.content{
-    margin-left: 50px;
-}
-.content>span{
-    display: inline-block;
-    padding: 10px;
-    border-radius: 15px;
-    box-shadow: rgba(0, 0, 0, 0.16) 0px 1px 4px;
-    max-width: 720px;
-}
-/* input_comment */
-.input_comment_box{
-    margin-top: 20px;
-    text-align: center;
-}
-.input_comment{
-    outline: none;
-    padding: 10px 15px;
-    width: 70%;
-    border: 1px solid black;
-    border-radius: 10px;
-}
-.btn_post_comment{
-    padding: 10px 15px;
-    border-radius: 10px;
-    background-color: #eee;
-    border: 1px solid #eee;
-    font-weight: bold;
-    cursor: pointer;
-    user-select: none;
-    margin-left: 10px;
+.dish-ingredient-image { position: relative; display: grid; place-items: center; flex: 0 0 50px; height: 50px; border-radius: 7px; overflow: hidden; background: #f1e7d8; color: #766049; }
+.dish-ingredient-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.dish-ingredient-image svg { font-size: 1.25rem; }
+
+.dish-comments { display: grid; gap: 8px; margin-bottom: 13px; }
+.dish-comments li { display: flex; align-items: flex-start; gap: 9px; padding: 10px 0; border-bottom: 1px solid var(--dish-border); }
+.dish-avatar { flex: 0 0 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #e7ebdd; color: #45593a; }
+.dish-comments li > div { min-width: 0; overflow-wrap: anywhere; }
+.dish-comments p { margin: 3px 0 0; color: var(--dish-muted); white-space: pre-wrap; }
+.dish-comment-form { display: grid; justify-items: start; gap: 8px; margin-top: 12px; }
+.dish-comment-form label { font-weight: 800; }
+.dish-comment-form textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--dish-border); border-radius: 9px; background: #fff; color: inherit; resize: vertical; }
+.dish-comment-login { display: inline-block; margin-top: 10px; }
+
+@media (max-width: 650px) {
+    .dish-page { padding-inline: 12px; padding-bottom: 32px; }
+    .dish-hero { grid-template-columns: 1fr; }
+    .dish-hero-media { --dish-image-inset: 12px; }
+    .dish-hero-media img { max-height: clamp(145px, 42vw, 205px); }
+    .dish-intro { gap: 11px; }
 }

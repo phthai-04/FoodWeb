@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\User;
 use App\Models\Cart;
+use Illuminate\Validation\Rule;
 
 class CartController extends Controller
 {
@@ -34,10 +34,10 @@ class CartController extends Controller
      */
     public function store(Request $request)
     {
-        // $request->validate([
-        //     'product_id' => 'required|exists:products,id',
-        //     'quantity' => 'required|integer|min:1'
-        // ]);
+        $request->validate([
+            'product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('is_available', true)],
+            'quantity' => 'required|integer|min:1',
+        ], ['product_id.exists' => 'Món không còn bán.']);
         $user = $request->user(); 
         // Kiểm tra nếu sản phẩm đã có trong giỏ thì cập nhật số lượng
         $cartItem = Cart::where('user_id', $user->id)
@@ -84,6 +84,7 @@ class CartController extends Controller
         if ($request->user()->id !== $cart->user_id) {
             return response()->json(['message' => 'Không có quyền'], 403);
         }
+        $request->validate(['quantity' => 'required|integer|min:1']);
         $cart->quantity = $request->quantity;
         $cart->save();
 

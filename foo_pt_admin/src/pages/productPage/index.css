@@ -1,157 +1,17 @@
-.product_page{
-    width: 82%;
-    background-color: bisque;
-    padding: 10px 20px;
-    position: relative;
-}
-.product_page>h3{
-    text-align: center;
-}
-.product_list{
-    height: 360px;
-    overflow-y: auto;
-}
-.product_list::-webkit-scrollbar {
-  display: none;
-}
-.pp_top{
-    display: flex;
-}
-.cp_inputs{
-    display: flex;
-    column-gap: 10px;
-}
-.input_item>.input{
-    display: block;
-    margin-top: 5px;
-    padding: 10px 15px;
-    border-radius: 5px;
-    font-size: 17px;
-    border: none;
-    outline: none;
-    box-shadow: rgba(60, 64, 67, 0.3) 0px 1px 2px 0px, rgba(60, 64, 67, 0.15) 0px 1px 3px 1px;
-    transition: .3s;
-}
-.input_item>label{
-    background-color: #fff;
-    user-select: none;
-}
-.input_item>textarea{
-    resize: none;
-    width: 300px;
-    height: 187px;
-}
-.ip_checkbox{
-    padding: 5px;
-    margin-right: 5px;
-    background-color: rgb(0, 0, 0);
-}
-.button_list{
-    margin-left: 5px;
-    margin-top: 5px;
-}
-.button_list>span{
-    display: block;
-    margin-top: 5px;
-    text-align: center;
-}
-/* pp_bottom */
-.pp_bottom{
-    margin-top: 20px;
-}
-/* p_item */
-.head{
-    background-color: transparent !important;
-    font-weight: bold;
-}
-.head_img{
-    width: 40px;
-    text-align: center;
-}
-.p_item{
-    background-color: #fff;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 5px 20px;
-    border-radius: 5px;
-    margin-top: 2px;
-}
-.p_item>img{
-    display: block;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-}
-
-.pl_description{
-    position: relative;
-}
-.hidden_description{
-    position: absolute;
-    background-color: #fff;
-    width: 100%;
-    padding: 7px;
-    border-radius: 5px;
-    box-shadow: rgba(0, 0, 0, 0.16) 0px 1px 4px;
-    bottom: 0;
-    opacity: 0;
-    visibility: hidden;
-    transition: .3s;
-}
-.pl_description:hover>.hidden_description{
-    visibility: visible;
-    opacity: 1;
-}
-
-
-/* pageNavi_box */
-.pageNavi_box{
-    position: absolute;
-    top: 85%;
-    left: 50%;
-    transform: translateX(-50%);
-}
-.pb{
-    display: flex;
-    align-items: center;
-}
-.pb>span{
-    cursor: pointer;
-    user-select: none;
-    transition: .3s;
-}
-.pb>span:hover{
-    color: #4E342E;
-    background-color: beige;
-}
-.pb>.nav_active{
-    color: #4E342E;
-    background-color: beige;
-}
-.pb>.pb_btn:first-child{
-    margin-right: 2px;
-}
-.pb>.pb_btn{
-    padding: 1.5px;
-    background-color: #4E342E;
-    border-radius: 25px;
-    border: 2px solid #4E342E;
-    color: beige;
-}
-.pb>.pb_btn>svg{
-    display: inline-block;
-    vertical-align: middle;
-    width: 27px;
-    height: 27px;
-    font-size: 25px;
-}
-.pb_number{
-    margin-right: 2px;
-    display: inline-block;
-    padding: 2px 6px;
-    background-color: #4E342E;
-    color: beige;
-    border-radius: 5px;
-    border: 2px solid #4E342E;
-}
+.product_page { flex: 1; min-width: 0; padding: 14px 20px; background: bisque; }
+.product_page > h3 { text-align: center; }
+.catalog-product-form fieldset { margin: 0; padding: 12px; border: 1px solid #e5c7a7; border-radius: 8px; background: #fffdf8; }
+.catalog-product-form legend { float: none; width: auto; padding: 0 6px; font-weight: 700; }
+.catalog-product-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; }
+.catalog-product-fields label { display: grid; gap: 4px; font-weight: 700; }
+.catalog-product-fields :is(input:not([type='checkbox']), select, textarea) { width: 100%; padding: 6px 8px; border: 1px solid #d7c0a8; border-radius: 5px; font: inherit; font-weight: 400; }
+.catalog-product-description { grid-column: 1 / -1; }
+.catalog-product-fields .catalog-product-availability { display: flex; align-items: center; gap: 6px; }
+.catalog-product-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.catalog-product-list { margin-top: 12px; width: 100%; overflow-x: auto; }
+.catalog-product-list table { width: 100%; min-width: 620px; border-collapse: collapse; background: #fff; }
+.catalog-product-list th, .catalog-product-list td { padding: 8px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
+.catalog-product-list th { background: #ffd49f; }
+.catalog-product-list small { display: block; max-width: 38ch; overflow-wrap: anywhere; color: #665d54; }
+.catalog-product-list img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; }
+.catalog-product-pagination { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 12px 0; }

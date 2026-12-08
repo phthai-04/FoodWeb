@@ -1,48 +1,89 @@
-import { useDispatch } from 'react-redux';
-import { formatCurrency, priceCaculator } from '../../../../func/func';
-import './cartitem.css';
-import { removeCartItem, updateCartItem } from '../../../../redux/slice/cartSlice';
-import { TiDelete } from "react-icons/ti";
 import { useState } from 'react';
+import { FiMinus, FiPlus, FiTrash2 } from 'react-icons/fi';
+import { useDispatch } from 'react-redux';
+import { Link } from 'react-router-dom';
+import { formatCurrency, priceCaculator, productImageUrl } from '../../../../func/func';
+import { removeCartItem, updateCartItem } from '../../../../redux/slice/cartSlice';
+import './cartitem.css';
 
-const CartItem=({cartItem})=>{
-    let product= cartItem.product;
-    const [cartItemQuantity,setCartItemQuantity]=useState(cartItem.quantity);
-    const [showSpanBtn,setShowSpanBtn]=useState(true);
-    const dispatch=useDispatch();
+export default function CartItem({ cartItem, checked, selectionDisabled, onSelect }) {
+    const { id, product, quantity } = cartItem;
+    const [draft, setDraft] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const dispatch = useDispatch();
+    const unitPrice = priceCaculator(product.price, product.discount_percent);
+    const editedQuantity = Number(draft ?? quantity);
+    const validQuantity = Number.isInteger(editedQuantity) && editedQuantity > 0;
+    const hasChanges = draft !== null && editedQuantity !== Number(quantity);
 
-    const inputOnchange=(value)=>{
-        setCartItemQuantity(value);
-        setShowSpanBtn(false);
+    async function changeQuantity(nextQuantity) {
+        if (!Number.isInteger(nextQuantity) || nextQuantity < 1 || busy) return;
+        setBusy(true);
+        setError('');
+        try {
+            await dispatch(updateCartItem({ cart_id: id, quantity: nextQuantity })).unwrap();
+            setDraft(null);
+        } catch {
+            setError('Chưa cập nhật được số lượng. Vui lòng thử lại.');
+        } finally {
+            setBusy(false);
+        }
     }
 
-    const handleDeleteItem=(cartItem_id)=>{
-        dispatch(removeCartItem(cartItem_id));
+    async function remove() {
+        if (!window.confirm(`Bạn có muốn xóa “${product.name}” khỏi giỏ hàng không?`)) return;
+
+        setBusy(true);
+        setError('');
+        try {
+            await dispatch(removeCartItem(id)).unwrap();
+        } catch {
+            setError('Chưa xóa được món. Vui lòng thử lại.');
+        } finally {
+            setBusy(false);
+        }
     }
 
-    const handleUpdateCartItemQuantity=(cartItem_id,quantity)=>{
-        dispatch(updateCartItem({cart_id:cartItem_id,quantity:quantity}));
-        setShowSpanBtn(true);
-    }
-
-    return(
-        <div className='cart_item'>
-            <div className='item_img'>
-                <img src= {process.env.REACT_APP_API_URL+product.image} alt='product_img'/>
-                <span className='item_name'>{product.name}</span>
+    return (
+        <li className={`cart-line ${checked ? 'cart-line-selected' : ''}`}>
+            <label className="cart-line-select">
+                <input type="checkbox" checked={checked} disabled={selectionDisabled}
+                    aria-label={`Chọn ${product.name}`} onChange={(event) => onSelect(event.target.checked)} />
+            </label>
+            <Link className="cart-line-image" to={`/products/${product.id}`} aria-label={`Chi tiết ${product.name}`}>
+                <img src={productImageUrl(product.image)} alt="" loading="lazy" />
+            </Link>
+            <div className="cart-line-info">
+                <Link className="cart-line-name" to={`/products/${product.id}`}>{product.name}</Link>
+                <div className="cart-line-prices">
+                    <span>{formatCurrency(unitPrice)} ₫ / phần</span>
+                    {Number(product.discount_percent) > 0 && <del>{formatCurrency(Number(product.price))} ₫</del>}
+                </div>
             </div>
-            {/* <div className='item_cate'>{product.category_id}</div> */}
-            <div className='item_price'>{formatCurrency(product.price)}</div>
-            <div className='item_disper'>-{product.discount_percent}%</div>
-            <div className='item_real_price'>{formatCurrency(priceCaculator(product.price,product.discount_percent))}</div>
-            <div className='item_quantity'>
-                <input type='number' value={cartItemQuantity} onChange={(event)=>inputOnchange(event.target.value)} min={1}></input>
-                <span className={`btn_update_cartItemQuantity ${showSpanBtn?'none':''}`} onClick={()=>handleUpdateCartItemQuantity(cartItem.id,cartItemQuantity)}>update</span>
-            </div>
-            <div className='btn_remove'>
-                <button className='remove_item' onClick={()=>handleDeleteItem(cartItem.id)}><TiDelete /></button>
-            </div>
-        </div>
+            <form className="cart-quantity-form" onSubmit={(event) => {
+                event.preventDefault();
+                if (hasChanges) changeQuantity(editedQuantity);
+            }}>
+                <div className="cart-stepper">
+                    <button type="button" disabled={busy || !validQuantity || editedQuantity <= 1}
+                        aria-label={`Giảm số lượng ${product.name}`} onClick={() => changeQuantity(editedQuantity - 1)}>
+                        <FiMinus aria-hidden="true" />
+                    </button>
+                    <input type="number" min="1" step="1" inputMode="numeric" required value={draft ?? quantity}
+                        disabled={busy} aria-label={`Số lượng ${product.name}`} onChange={(event) => setDraft(event.target.value)} />
+                    <button type="button" disabled={busy || !validQuantity}
+                        aria-label={`Tăng số lượng ${product.name}`} onClick={() => changeQuantity(editedQuantity + 1)}>
+                        <FiPlus aria-hidden="true" />
+                    </button>
+                </div>
+                {hasChanges && <button type="submit" className="cart-save-quantity" disabled={busy || !validQuantity}>Lưu</button>}
+            </form>
+            <strong className="cart-line-total">{formatCurrency(unitPrice * quantity)} ₫</strong>
+            <button type="button" className="cart-icon-button" aria-label={`Xóa ${product.name} khỏi giỏ`} disabled={busy} onClick={remove}>
+                <FiTrash2 aria-hidden="true" />
+            </button>
+            {error && <p className="cart-error cart-line-error" role="alert">{error}</p>}
+        </li>
     );
 }
-export default CartItem;

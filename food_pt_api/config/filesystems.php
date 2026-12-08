@@ -29,6 +29,16 @@ return [
     */
 
     'disks' => [
+        'ingredient-images' => [
+            'driver' => 'local',
+            'root' => public_path('images/ingredients/uploads'),
+            'throw' => true,
+        ],
+        'product-images' => [
+            'driver' => 'local',
+            'root' => public_path('images/product/uploads'),
+            'throw' => true,
+        ],
 
         'local' => [
             'driver' => 'local',

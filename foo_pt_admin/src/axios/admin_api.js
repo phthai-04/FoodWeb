@@ -1,116 +1,43 @@
 import axios from './axios_custom';
 
-const getToken = () => {
-    const loginedInfo = localStorage.getItem('logined');
-    return JSON.parse(loginedInfo)?.token || '';
+function adminHeaders() {
+    let token;
+    try { token = JSON.parse(localStorage.getItem('logined'))?.token; }
+    catch { token = null; }
+    return { Authorization: `Bearer ${token ?? ''}` };
 }
 
-const loginApi=(username,password)=>{
-    return axios.post('api/account/login',{
-        Username: username,
-        Password:password
-    })
+export const adminGet = (path, signal) => axios.get(path, { headers: adminHeaders(), signal });
+export const adminSend = (method, path, data, options = {}) => axios.request({
+    url: path, method, data, headers: adminHeaders(), ...options,
+});
+export const loginApi = (email, password) => axios.post('api/admin/login', { email, password });
+export const currentAdminApi = (signal) => adminGet('api/admin/current', signal);
+export const logoutAdminApi = () => adminSend('post', 'api/admin/logout');
+
+export const getCategoriesApi = () => axios.get('api/categories');
+export const postCategoryApi = (value) => adminSend('post', 'api/admin/categories', typeof value === 'string' ? { name: value } : value);
+export const putCategoryApi = ({ id, ...fields }) => adminSend('put', `api/admin/categories/${id}`, fields);
+export const deleteCategoryApi = (id) => adminSend('delete', `api/admin/categories/${id}`);
+
+function catalogForm(path, fields, file, keys) {
+    const data = new FormData();
+    for (const key of keys) data.set(key, fields[key]);
+    if (Object.hasOwn(fields, 'is_available')) data.set('is_available', fields.is_available ? '1' : '0');
+    if (fields.ingredient_ids) {
+        data.set('sync_ingredients', '1');
+        fields.ingredient_ids.forEach((id) => data.append('ingredient_ids[]', id));
+    }
+    if (file) data.set('image', file);
+    if (fields.id) data.set('_method', 'PATCH');
+    return adminSend('post', fields.id ? `${path}/${fields.id}` : path, data);
 }
 
-const getCategoriesApi=()=>{
-    return axios.get('api/category');
-}
-const postCategoryApi=(category_name)=>{
-    return axios.post('api/category',{
-        Name : category_name
-    },{
-        headers:{
-            Authorization: `Bearer ${getToken()}`
-        }
-    })
-}
-const putCategoryApi=(category)=>{
-    return axios.put(`api/category/${category.id}`,{
-        Name : category.name
-    },{
-        headers:{
-            Authorization: `Bearer ${getToken()}`
-        }
-    })
-}
-const deleteCategoryApi=(category_id)=>{
-    return axios.delete(`api/category/${category_id}`,{
-        headers:{
-            Authorization: `Bearer ${getToken()}`
-        }
-    })
-}
-// http://localhost:5001/api/fooditem/paged?pageNumber=1&pageSize=2
-const getFoodApi=(pageNumber,pageSize)=>{
-    return axios.get(`api/fooditem/paged?pageNumber=${pageNumber}&pageSize=${pageSize}`);
-}
-const postFoodApi=(food,imageFile)=>{
-    const formData = new FormData();
-    formData.append('Name', food.name.trim());
-    formData.append('Description', food.description.trim());
-    formData.append('Price', Number(food.price));
-    formData.append('IsAvailable', food.isAvailable);
-    formData.append('CategoryId', food.category.id);
-    formData.append('Image', imageFile);
+const productFields = ['name', 'description', 'price', 'discount_percent', 'category_id'];
+export const saveProduct = (fields, file) => catalogForm('api/admin/products', fields, file, productFields);
+export const deleteFoodApi = (id) => adminSend('delete', `api/admin/products/${id}`);
+export const saveIngredient = (fields, file) => catalogForm('api/admin/ingredients', fields, file, ['name']);
 
-    return axios.post('api/fooditem',formData,{
-        headers:{
-            'Content-Type': 'multipart/form-data',
-             Authorization: `Bearer ${getToken()}`
-        }
-    })
+export function getProductImageUrl(image) {
+    return image && (/^https?:\/\//i.test(image) ? image : axios.getUri({ url: image }));
 }
-const putFoodApi=(food,imageFile)=>{
-    const formData = new FormData();
-    formData.append('Name', food.name.trim());
-    formData.append('Description', food.description.trim());
-    formData.append('Price', Number(food.price));
-    formData.append('IsAvailable', food.isAvailable);
-    formData.append('CategoryId', food.category.id);
-    formData.append('Image', imageFile);
-
-    return axios.put(`api/fooditem/${food.foodItemId}`,formData,{
-        headers:{
-            'Content-Type': 'multipart/form-data',
-             Authorization: `Bearer ${getToken()}`
-        }
-    })
-}
-const deleteFoodApi=(food_id)=>{
-    return axios.delete(`api/fooditem/${food_id}`,{
-        headers:{
-             Authorization: `Bearer ${getToken()}`
-        }
-    })
-}
-
-const getOrderApi=(pageNumber,pageSize)=>{
-    return axios.get(`api/order?pageNumber=${pageNumber}&pageSize=${pageSize}`,{
-        headers:{
-            Authorization:`Bearer ${getToken()}`
-        }
-    });
-}
-const putOrderApi=(id,valueConfirm)=>{
-    return axios.put(`api/order/${id}`,
-        valueConfirm
-    ,{
-        headers:{
-            Authorization: `Bearer ${getToken()}`,
-            'Content-Type': 'application/json',
-        }
-    })
-}
-
-const getDoashBoardApi=()=>{
-    return axios.get('api/db',{
-        headers:{
-            Authorization:`Bearer ${getToken()}`
-        }
-    })
-}
-export {loginApi,
-    getCategoriesApi,postCategoryApi,putCategoryApi,deleteCategoryApi,
-    getFoodApi,postFoodApi,putFoodApi,deleteFoodApi,getOrderApi,putOrderApi,
-    getDoashBoardApi
-};

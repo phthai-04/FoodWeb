@@ -1,35 +1,60 @@
+import { useEffect, useState } from 'react';
+import { FiArrowRight, FiArrowUp, FiClock, FiMail, FiMapPin, FiPhone } from 'react-icons/fi';
+import { Link } from 'react-router-dom';
+import logo from '../../assets/images/logo.png';
+import { getStoreSettingsApi } from '../../axios/user_api';
 import './footer.css';
-import Logo from '../../assets/images/logo.png';
-import { FiPhone } from "react-icons/fi";
-import { LuMapPin } from "react-icons/lu";
-import { MdOutlineMailOutline } from "react-icons/md";
-import { SlSocialFacebook } from "react-icons/sl";
 
-const Footer=()=>{
-    return(
-        <>
-        <div className="footer">
-            {/* logo */}
-            <div className='footer_logo'>
-                <div className='div_logo'>
-                    <img src={Logo} alt='logo'/>
-                    <span className='name'>
-                        <span className='pt'>pt</span>
-                        <span className='food'>Food</span>
-                    </span>
+export default function Footer() {
+    const [contact, setContact] = useState(null);
+    useEffect(() => {
+        const controller = new AbortController();
+        getStoreSettingsApi(controller.signal).then(({ data }) => {
+            if (!controller.signal.aborted) setContact(data);
+        }).catch(() => {});
+        return () => controller.abort();
+    }, []);
+    return (
+        <footer className="site-footer">
+            <div className="site-footer-inner">
+                <div className="site-footer-content">
+                    <div className="site-footer-intro">
+                        <Link to="/" className="site-footer-brand">
+                            <img src={logo} width="46" height="46" loading="lazy" alt="" />
+                            <span>Food PT</span>
+                        </Link>
+                        <p>Chọn món yêu thích và đặt giao tận nơi.</p>
+                    </div>
+
+                    <nav className="site-footer-nav" aria-labelledby="footer-nav-title">
+                        <h2 id="footer-nav-title">Điều hướng</h2>
+                        <ul>
+                            <li><Link to="/#thuc-don">Thực đơn <FiArrowRight aria-hidden="true" /></Link></li>
+                            <li><Link to="/cart">Giỏ hàng và đơn đã đặt</Link></li>
+                            <li><Link to="/login">Tài khoản</Link></li>
+                        </ul>
+                    </nav>
+
+                    {contact && <section className="site-footer-contact" aria-labelledby="footer-contact-title">
+                        <h2 id="footer-contact-title">Liên hệ</h2>
+                        <address>
+                            <ul>
+                                <li><FiPhone aria-hidden="true" /><a href={`tel:${contact.contact_phone}`}>{contact.contact_phone}</a></li>
+                                <li><FiMail aria-hidden="true" /><a href={`mailto:${contact.contact_email}`}>{contact.contact_email}</a></li>
+                                <li><FiMapPin aria-hidden="true" /><span>{contact.contact_address}</span></li>
+                                {contact.opening_hours && <li><FiClock aria-hidden="true" /><span>{contact.opening_hours}</span></li>}
+                            </ul>
+                        </address>
+                    </section>}
                 </div>
-                <p className='slogan'>Đói hãy tìm tới, chúng tôi có cả thể giới!</p>
+
+                <div className="site-footer-bottom">
+                    <small>© {new Date().getFullYear()} Food PT</small>
+                    <button type="button" onClick={() => window.scrollTo({ top: 0 })}>
+                        Về đầu trang <FiArrowUp aria-hidden="true" />
+                    </button>
+                </div>
             </div>
-            <div className='center_line'></div>
-            {/* contact */}
-            <div className='footer_contact'>
-                <p className='ft_ct_item'><span className='item_icon'><FiPhone/></span><span>0359846960</span></p>
-                <p className='ft_ct_item'><span className='item_icon'><LuMapPin/></span><span>123, Nguyễn Văn Cừ, Ninh Kiều, Cần Thơ</span></p>
-                <p className='ft_ct_item'><span className='item_icon'><MdOutlineMailOutline/></span><span>foodpt@gmail.com</span></p>
-                <p className='ft_ct_item'><span className='item_icon'><SlSocialFacebook/></span><span>foodpt.facebook.com</span></p>
-            </div>
-        </div>
-        </>
+        </footer>
     );
 }
-export default Footer;

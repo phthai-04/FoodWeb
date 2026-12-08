@@ -1,208 +1,54 @@
-import { useEffect, useState } from 'react';
-import './index.css';
-import { getDoashBoardApi } from '../../axios/admin_api';
-import { FormatMoney } from '../../func';
+import { FiArrowRight, FiBox, FiCheckCircle, FiClock, FiPackage, FiTruck } from 'react-icons/fi';
+import { Link, useOutletContext } from 'react-router-dom';
+import { Badge, dateTime, Load, money, OrderLink, PageTitle, useAdminData } from '../../components/adminUi';
 
-const StatisticPage=()=>{
+const queue = [
+    ['pending', 'Đơn mới', FiClock],
+    ['confirmed', 'Đã xác nhận', FiCheckCircle],
+    ['preparing', 'Đang chuẩn bị', FiPackage],
+    ['delivering', 'Đang giao', FiTruck],
+];
 
-    const [data,setData]=useState(null);
+export default function StatisticPage() {
+    const admin = useOutletContext();
+    const result = useAdminData('api/admin/overview');
+    const canReadOrders = admin.permissions.includes('orders');
+    const data = result.data;
 
-    useEffect(()=>{
-        loadData();
-    },[])
-
-    const loadData=async()=>{
-        try{
-            let res=await getDoashBoardApi();
-            if(res && res.data){
-                setData(res.data);
-                return;
-            }
-        }catch(error){
-            return;
-        }
-    }
-
-    return(
-        <div className='category_page stt_page'>
-            {
-                data && data.today &&
-                <div className='stt w_24'>
-                    <h3>Hôm nay</h3>
-                    <div className='stt_item'>
-                        <div className='se_title'>Đơn đặt hàng</div>
-                        <div className='bold number_im'>{data.today.paidOrders+data.today.unpaidOrders}</div>
-                        <div className='sttit_divide'>
-                            <div>
-                                <div className='se_title'>Đã thanh toán</div>
-                                <div className='bold number_im done'>{data.today.paidOrders}</div>
-                            </div>
-                            <div>
-                                <div className='se_title'>Chưa thanh toán</div>
-                                <div className='bold number_im not_done'>{data.today.unpaidOrders}</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className='stt_item'>
-                        <div className='se_title'>Doanh thu VNĐ</div>
-                        <div className='bold number_im revenue'>{FormatMoney(data.today.revenue)}</div>
-                    </div>
-                    <div className='state_sell'>
-                        <div className='ssi'>
-                            <h4 className='se_title'>Bán chạy nhất</h4>
-                            <div>
-                                {data.today.bestSellers.map((product,index)=>(
-                                    <div key={'bsl'+index}>{product.foodName}: <span className='bold'>{product.totalSold}</span> lượt</div>
-                                ))}
-                                
-                            </div>
-                        </div>
-                        <div className='ssi'>
-                            <h4 className='se_title'>Bán chậm nhất</h4>
-                            <div>
-                                {data.today.worstSellers.map((product,index)=>(
-                                    <div key={'wsl'+index}>{product.foodName}: <span className='bold'>{product.totalSold}</span> lượt</div>
-                                ))}
-                            </div>
-                        </div>
-                        
-                    </div>
+    return <>
+        <PageTitle title="Tổng quan" description="Theo dõi đơn và thực đơn của Food PT." />
+        <Load result={result}>
+            {data?.queue && <section className="admin-panel">
+                <div className="admin-section-title"><h2>Tiến độ đơn hàng</h2><span>Các đơn đang xử lý</span></div>
+                <div className="admin-metrics">
+                    {queue.map(([key, label, Icon]) => {
+                        const content = <><Icon aria-hidden="true" /><span>{label}</span><strong>{data.queue[key] ?? 0}</strong></>;
+                        return canReadOrders
+                            ? <Link className="admin-metric" key={key} to={`/admin/orders?status=${key}`}>{content}</Link>
+                            : <div className="admin-metric" key={key}>{content}</div>;
+                    })}
                 </div>
-            }
-            {
-                data && data.thisWeek &&
-                <div className='stt w_24'>
-                    <h3>Tuần</h3>
-                    <div className='stt_item'>
-                        <div className='se_title'>Đơn đặt hàng</div>
-                        <div className='bold number_im'>{data.thisWeek.paidOrders+data.thisWeek.unpaidOrders}</div>
-                        <div className='sttit_divide'>
-                            <div>
-                                <div className='se_title'>Đã thanh toán</div>
-                                <div className='bold number_im done'>{data.thisWeek.paidOrders}</div>
-                            </div>
-                            <div>
-                                <div className='se_title'>Chưa thanh toán</div>
-                                <div className='bold number_im not_done'>{data.thisWeek.unpaidOrders}</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className='stt_item'>
-                        <div className='se_title'>Doanh thu VNĐ</div>
-                        <div className='bold number_im revenue'>{FormatMoney(data.thisWeek.revenue)}</div>
-                    </div>
-                    <div className='state_sell'>
-                        <div className='ssi'>
-                            <h4 className='se_title'>Bán chạy nhất</h4>
-                            <div>
-                                {data.thisWeek.bestSellers.map((product,index)=>(
-                                    <div key={'bsl'+index}>{product.foodName}: <span className='bold'>{product.totalSold}</span> lượt</div>
-                                ))}
-                                
-                            </div>
-                        </div>
-                        <div className='ssi'>
-                            <h4 className='se_title'>Bán chậm nhất</h4>
-                            <div>
-                                {data.thisWeek.worstSellers.map((product,index)=>(
-                                    <div key={'wsl'+index}>{product.foodName}: <span className='bold'>{product.totalSold}</span> lượt</div>
-                                ))}
-                            </div>
-                        </div>
-                        
-                    </div>
+                <p className="admin-dashboard-total">Đã thu từ đơn đặt hôm nay <strong>{money(data.collected)}</strong></p>
+            </section>}
+            {data?.recent_orders && <section className="admin-panel">
+                <div className="admin-section-title"><h2>Đơn gần đây</h2><Link className="admin-inline" to="/admin/orders">Xem tất cả <FiArrowRight /></Link></div>
+                {data.recent_orders.length ? <div className="admin-table"><table>
+                    <thead><tr><th>Mã đơn</th><th>Khách</th><th>Ngày đặt</th><th>Tiến độ</th><th>Tổng cộng</th></tr></thead>
+                    <tbody>{data.recent_orders.map((order) => <tr key={order.id}>
+                        <td><OrderLink id={order.id} /></td><td>{order.user?.name ?? 'Khách hàng'}</td>
+                        <td>{dateTime(order.created_at)}</td><td><Badge status={order.fulfillment_status} /></td>
+                        <td className="admin-money">{money(Number(order.product_amount) + Number(order.ship_fee))}</td>
+                    </tr>)}</tbody>
+                </table></div> : <p className="admin-empty">Chưa có đơn hàng.</p>}
+            </section>}
+            {data?.catalog && <section className="admin-panel">
+                <div className="admin-section-title"><h2>Thực đơn</h2><Link className="admin-inline" to="/admin/products"><FiBox /> Quản lý món</Link></div>
+                <div className="admin-metrics">
+                    {[['products', 'Sản phẩm', 'products'], ['unavailable', 'Món hết hàng', 'products?is_available=0'],
+                        ['categories', 'Danh mục', 'categories'], ['ingredients', 'Nguyên liệu', 'ingredients']].map(([key, label, path]) =>
+                        <Link className="admin-metric" key={key} to={`/admin/${path}`}><span>{label}</span><strong>{data.catalog[key]}</strong></Link>)}
                 </div>
-            }
-                
-            {
-                data && data.thisMonth &&
-                <div className='stt w_24'>
-                    <h3>Tháng</h3>
-                    <div className='stt_item'>
-                        <div className='se_title'>Đơn đặt hàng</div>
-                        <div className='bold number_im'>{data.thisMonth.paidOrders+data.thisMonth.unpaidOrders}</div>
-                        <div className='sttit_divide'>
-                            <div>
-                                <div className='se_title'>Đã thanh toán</div>
-                                <div className='bold number_im done'>{data.thisMonth.paidOrders}</div>
-                            </div>
-                            <div>
-                                <div className='se_title'>Chưa thanh toán</div>
-                                <div className='bold number_im not_done'>{data.thisMonth.unpaidOrders}</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className='stt_item'>
-                        <div className='se_title'>Doanh thu VNĐ</div>
-                        <div className='bold number_im revenue'>{data.thisMonth.revenue}</div>
-                    </div>
-                    <div className='state_sell'>
-                        <div className='ssi'>
-                            <h4 className='se_title'>Bán chạy nhất</h4>
-                            <div>
-                                {data.thisMonth.bestSellers.map((product,index)=>(
-                                    <div key={'bsl'+index}>{product.foodName}: <span className='bold'>{product.totalSold}</span> lượt</div>
-                                ))}
-                                
-                            </div>
-                        </div>
-                        <div className='ssi'>
-                            <h4 className='se_title'>Bán chậm nhất</h4>
-                            <div>
-                                {data.thisMonth.worstSellers.map((product,index)=>(
-                                    <div key={'wsl'+index}>{product.foodName}: <span className='bold'>{product.totalSold}</span> lượt</div>
-                                ))}
-                            </div>
-                        </div>
-                        
-                    </div>
-                </div>
-            }
-            {
-                data && data.allTime &&
-                <div className='stt w_24'>
-                    <h3>Tổng</h3>
-                    <div className='stt_item'>
-                        <div className='se_title'>Đơn đặt hàng</div>
-                        <div className='bold number_im'>{data.allTime.paidOrders+data.allTime.unpaidOrders}</div>
-                        <div className='sttit_divide'>
-                            <div>
-                                <div className='se_title'>Đã thanh toán</div>
-                                <div className='bold number_im done'>{data.allTime.paidOrders}</div>
-                            </div>
-                            <div>
-                                <div className='se_title'>Chưa thanh toán</div>
-                                <div className='bold number_im not_done'>{data.allTime.unpaidOrders}</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className='stt_item'>
-                        <div className='se_title'>Doanh thu VNĐ</div>
-                        <div className='bold number_im revenue'>{FormatMoney(data.allTime.revenue)}</div>
-                    </div>
-                    <div className='state_sell'>
-                        <div className='ssi'>
-                            <h4 className='se_title'>Bán chạy nhất</h4>
-                            <div>
-                                {data.allTime.bestSellers.map((product,index)=>(
-                                    <div key={'bsl'+index}>{product.foodName}: <span className='bold'>{product.totalSold}</span> lượt</div>
-                                ))}
-                                
-                            </div>
-                        </div>
-                        <div className='ssi'>
-                            <h4 className='se_title'>Bán chậm nhất</h4>
-                            <div>
-                                {data.allTime.worstSellers.map((product,index)=>(
-                                    <div key={'wsl'+index}>{product.foodName}: <span className='bold'>{product.totalSold}</span> lượt</div>
-                                ))}
-                            </div>
-                        </div>
-                        
-                    </div>
-                </div>
-            }
-        </div>
-    );
+            </section>}
+        </Load>
+    </>;
 }
-export default StatisticPage;
