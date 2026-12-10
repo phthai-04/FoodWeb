@@ -5,9 +5,15 @@ import { adminGet } from '../axios/admin_api';
 
 export const orderLabels = {
     pending: 'Đơn mới', confirmed: 'Đã xác nhận', preparing: 'Đang chuẩn bị',
-    delivering: 'Đang giao', delivered: 'Đã giao', cancelled: 'Đã hủy', cash_received: 'Đã thu tiền COD',
+    ready: 'Sẵn sàng giao', delivering: 'Đang giao', delivered: 'Đã giao', cancelled: 'Đã hủy',
+    delivery_failed: 'Giao không thành công', cash_received: 'Đã thu tiền COD',
+    delivery_assigned: 'Đã phân công giao hàng', delivery_reassigned: 'Đã phân công giao lại',
+    delivery_claimed: 'Nhân viên đã nhận giao', delivery_reopened: 'Đã mở lại để nhận giao',
 };
-export const roleLabels = { owner: 'Quản trị chính', orders: 'Vận hành đơn', catalog: 'Quản lý thực đơn', reports: 'Xem báo cáo', disabled: 'Đã khóa' };
+export const roleLabels = {
+    owner: 'Quản trị chính', orders: 'Vận hành đơn', catalog: 'Quản lý thực đơn',
+    reports: 'Xem báo cáo', kitchen: 'Quầy bếp', delivery: 'Nhân viên giao hàng', disabled: 'Đã khóa',
+};
 export const money = (value) => `${new Intl.NumberFormat('vi-VN').format(Number(value) || 0)} ₫`;
 export const dateTime = (value) => value ? new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—';
 
@@ -16,22 +22,37 @@ export function apiError(error, fallback = 'Chưa thực hiện được. Vui l�
     return Object.values(data?.errors ?? {})[0]?.[0] ?? data?.message ?? fallback;
 }
 
-export function useAdminData(path, params = {}) {
+export function useAdminData(path, params = {}, pollMs = 0) {
     const [revision, setRevision] = useState(0);
     const url = path && `${path}?${new URLSearchParams(Object.entries(params).filter(([, value]) => value !== '' && value != null))}`;
     const [result, setResult] = useState({ url: null, revision: -1, data: null, error: '' });
     useEffect(() => {
         if (!url) return;
         const controller = new AbortController();
-        adminGet(url, controller.signal).then(({ data }) => {
-            if (!controller.signal.aborted) setResult({ url, revision, data, error: '' });
-        }).catch((error) => {
-            if (!controller.signal.aborted) setResult({ url, revision, data: null, error: apiError(error) });
-        });
-        return () => controller.abort();
-    }, [url, revision]);
+        let nextPoll;
+        async function refresh() {
+            try {
+                const { data } = await adminGet(url, controller.signal);
+                if (!controller.signal.aborted) setResult({ url, revision, data, error: '' });
+            } catch (error) {
+                if (!controller.signal.aborted) setResult((previous) => ({
+                    url, revision,
+                    data: pollMs && previous.url === url && ![401, 403].includes(error.response?.status) ? previous.data : null,
+                    error: apiError(error),
+                }));
+            } finally {
+                if (pollMs && !controller.signal.aborted) nextPoll = window.setTimeout(refresh, pollMs);
+            }
+        }
+        refresh();
+        return () => {
+            controller.abort();
+            window.clearTimeout(nextPoll);
+        };
+    }, [url, revision, pollMs]);
     const ready = result.url === url && result.revision === revision;
-    return { data: ready ? result.data : null, error: ready ? result.error : '', loading: Boolean(url) && !ready,
+    const data = ready || (pollMs && result.url === url) ? result.data : null;
+    return { data, error: ready ? result.error : '', loading: Boolean(url) && !ready && data === null,
         reload: () => setRevision((value) => value + 1) };
 }
 
@@ -67,8 +88,8 @@ export function useAction() {
     return { busy, error, setError, run };
 }
 
-export function PageTitle({ title, children, description }) {
-    return <header className="admin-page-title"><div><h1>{title}</h1>{description && <p>{description}</p>}</div>{children}</header>;
+export function PageTitle({ title, children, description, className = '' }) {
+    return <header className={`admin-page-title ${className}`.trim()}><div><h1>{title}</h1>{description && <p>{description}</p>}</div>{children}</header>;
 }
 
 export function Message({ error, children }) {

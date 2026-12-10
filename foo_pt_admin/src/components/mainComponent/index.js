@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { FiBarChart2, FiBox, FiClipboard, FiGrid, FiLogOut, FiMenu, FiMessageSquare, FiSettings, FiShield, FiUsers } from 'react-icons/fi';
+import { FiBox, FiClipboard, FiGrid, FiLogOut, FiMenu, FiMessageSquare, FiSettings, FiShield, FiUsers } from 'react-icons/fi';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import logo from '../../assets/images/logo.png';
 import { currentAdminApi, logoutAdminApi } from '../../axios/admin_api';
 import { Message, roleLabels } from '../adminUi';
+
+export const stationPaths = { kitchen: '/admin/kitchen', delivery: '/admin/delivery' };
 
 const navigation = [
     ['Tổng quan', '/admin', FiGrid],
@@ -11,7 +13,6 @@ const navigation = [
     ['Thực đơn', '/admin/products', FiBox, 'catalog'],
     ['Khách hàng', '/admin/customers', FiUsers, 'customers'],
     ['Nhận xét', '/admin/reviews', FiMessageSquare, 'reviews'],
-    ['Báo cáo', '/admin/reports', FiBarChart2, 'reports'],
     ['Cài đặt', '/admin/settings', FiSettings, 'settings'],
     ['Nhân viên', '/admin/staff', FiShield, 'staff'],
 ];
@@ -50,10 +51,11 @@ export default function MainComponent() {
     }
 
     if (!admin) return <main className="admin-session"><Message error={error}>{!error && 'Đang kiểm tra phiên quản trị…'}</Message></main>;
+    const stationPath = stationPaths[admin.role];
 
     return (
-        <div className="admin-shell">
-            <aside id="admin-sidebar" className={`admin-sidebar ${showNav ? 'is-open' : ''}`}>
+        <div className={stationPath ? 'admin-shell admin-station-shell' : 'admin-shell'}>
+            {!stationPath && <aside id="admin-sidebar" className={`admin-sidebar ${showNav ? 'is-open' : ''}`}>
                 <Link className="admin-brand" to="/admin" onClick={() => setShowNav(false)}>
                     <img src={logo} alt="" /><span>Food PT <small>Quản trị</small></span>
                 </Link>
@@ -65,10 +67,12 @@ export default function MainComponent() {
                         </NavLink>
                     ))}
                 </nav>
-            </aside>
+            </aside>}
             <header className="admin-topbar">
-                <button type="button" className="admin-icon-button admin-nav-toggle" aria-controls="admin-sidebar"
-                    aria-expanded={showNav} aria-label="Menu quản trị" onClick={() => setShowNav(!showNav)}><FiMenu /></button>
+                {stationPath ? <Link className="admin-station-brand" to={stationPath}>
+                    <img src={logo} alt="" /> Food PT
+                </Link> : <button type="button" className="admin-icon-button admin-nav-toggle" aria-controls="admin-sidebar"
+                    aria-expanded={showNav} aria-label="Menu quản trị" onClick={() => setShowNav(!showNav)}><FiMenu /></button>}
                 <div className="admin-account"><strong>{admin.name}</strong><small>{roleLabels[admin.role]}</small></div>
                 <button type="button" onClick={signOut}><FiLogOut aria-hidden="true" /> Đăng xuất</button>
             </header>

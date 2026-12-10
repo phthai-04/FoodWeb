@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { FiMinus, FiPlus, FiTrash2 } from 'react-icons/fi';
 import { useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
@@ -6,42 +6,39 @@ import { formatCurrency, priceCaculator, productImageUrl } from '../../../../fun
 import { removeCartItem, updateCartItem } from '../../../../redux/slice/cartSlice';
 import './cartitem.css';
 
-export default function CartItem({ cartItem, checked, selectionDisabled, onSelect }) {
+export default memo(function CartItem({ cartItem, checked, selectionDisabled, onSelect, savingQuantity, quantityError }) {
     const { id, product, quantity } = cartItem;
     const [draft, setDraft] = useState(null);
-    const [busy, setBusy] = useState(false);
+    const [deleting, setDeleting] = useState(false);
     const [error, setError] = useState('');
     const dispatch = useDispatch();
     const unitPrice = priceCaculator(product.price, product.discount_percent);
     const editedQuantity = Number(draft ?? quantity);
-    const validQuantity = Number.isInteger(editedQuantity) && editedQuantity > 0;
+    const validQuantity = Number.isSafeInteger(editedQuantity) && editedQuantity > 0;
     const hasChanges = draft !== null && editedQuantity !== Number(quantity);
+    const controlsDisabled = deleting || selectionDisabled;
 
-    async function changeQuantity(nextQuantity) {
-        if (!Number.isInteger(nextQuantity) || nextQuantity < 1 || busy) return;
-        setBusy(true);
+    function changeQuantity(change) {
         setError('');
-        try {
-            await dispatch(updateCartItem({ cart_id: id, quantity: nextQuantity })).unwrap();
-            setDraft(null);
-        } catch {
-            setError('Chưa cập nhật được số lượng. Vui lòng thử lại.');
-        } finally {
-            setBusy(false);
-        }
+        setDraft(null);
+        dispatch(updateCartItem({ cart_id: id, ...change }));
+    }
+
+    function stepQuantity(delta) {
+        changeQuantity(draft === null ? { delta } : { quantity: editedQuantity + delta });
     }
 
     async function remove() {
         if (!window.confirm(`Bạn có muốn xóa “${product.name}” khỏi giỏ hàng không?`)) return;
 
-        setBusy(true);
+        setDeleting(true);
         setError('');
         try {
             await dispatch(removeCartItem(id)).unwrap();
         } catch {
             setError('Chưa xóa được món. Vui lòng thử lại.');
         } finally {
-            setBusy(false);
+            setDeleting(false);
         }
     }
 
@@ -49,7 +46,7 @@ export default function CartItem({ cartItem, checked, selectionDisabled, onSelec
         <li className={`cart-line ${checked ? 'cart-line-selected' : ''}`}>
             <label className="cart-line-select">
                 <input type="checkbox" checked={checked} disabled={selectionDisabled}
-                    aria-label={`Chọn ${product.name}`} onChange={(event) => onSelect(event.target.checked)} />
+                    aria-label={`Chọn ${product.name}`} onChange={(event) => onSelect(id, event.target.checked)} />
             </label>
             <Link className="cart-line-image" to={`/products/${product.id}`} aria-label={`Chi tiết ${product.name}`}>
                 <img src={productImageUrl(product.image)} alt="" loading="lazy" />
@@ -63,27 +60,28 @@ export default function CartItem({ cartItem, checked, selectionDisabled, onSelec
             </div>
             <form className="cart-quantity-form" onSubmit={(event) => {
                 event.preventDefault();
-                if (hasChanges) changeQuantity(editedQuantity);
+                if (hasChanges && validQuantity) changeQuantity({ quantity: editedQuantity });
             }}>
                 <div className="cart-stepper">
-                    <button type="button" disabled={busy || !validQuantity || editedQuantity <= 1}
-                        aria-label={`Giảm số lượng ${product.name}`} onClick={() => changeQuantity(editedQuantity - 1)}>
+                    <button type="button" disabled={controlsDisabled || !validQuantity || editedQuantity <= 1}
+                        aria-label={`Giảm số lượng ${product.name}`} onClick={() => stepQuantity(-1)}>
                         <FiMinus aria-hidden="true" />
                     </button>
                     <input type="number" min="1" step="1" inputMode="numeric" required value={draft ?? quantity}
-                        disabled={busy} aria-label={`Số lượng ${product.name}`} onChange={(event) => setDraft(event.target.value)} />
-                    <button type="button" disabled={busy || !validQuantity}
-                        aria-label={`Tăng số lượng ${product.name}`} onClick={() => changeQuantity(editedQuantity + 1)}>
+                        disabled={controlsDisabled} aria-label={`Số lượng ${product.name}`} onChange={(event) => setDraft(event.target.value)} />
+                    <button type="button" disabled={controlsDisabled || !validQuantity}
+                        aria-label={`Tăng số lượng ${product.name}`} onClick={() => stepQuantity(1)}>
                         <FiPlus aria-hidden="true" />
                     </button>
                 </div>
-                {hasChanges && <button type="submit" className="cart-save-quantity" disabled={busy || !validQuantity}>Lưu</button>}
+                {hasChanges && <button type="submit" className="cart-save-quantity" disabled={controlsDisabled || !validQuantity}>Lưu</button>}
             </form>
             <strong className="cart-line-total">{formatCurrency(unitPrice * quantity)} ₫</strong>
-            <button type="button" className="cart-icon-button" aria-label={`Xóa ${product.name} khỏi giỏ`} disabled={busy} onClick={remove}>
+            <button type="button" className="cart-icon-button" aria-label={`Xóa ${product.name} khỏi giỏ`}
+                disabled={controlsDisabled || savingQuantity} onClick={remove}>
                 <FiTrash2 aria-hidden="true" />
             </button>
-            {error && <p className="cart-error cart-line-error" role="alert">{error}</p>}
+            {(error || quantityError) && <p className="cart-error cart-line-error" role="alert">{error || quantityError}</p>}
         </li>
     );
-}
+});

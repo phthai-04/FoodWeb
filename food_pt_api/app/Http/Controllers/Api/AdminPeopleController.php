@@ -29,8 +29,11 @@ class AdminPeopleController extends Controller
 
     public function staff()
     {
-        return User::where('is_admin', true)->orWhere('admin_role', 'disabled')->orderBy('name')->get()
-            ->map(fn (User $user) => $user->only(['id', 'name', 'email']) + ['role' => AdminAccess::role($user) ?? 'disabled']);
+        return User::where('is_admin', true)->orWhere('admin_role', 'disabled')
+            ->withCount(['deliveries as delivered_orders_count' => fn ($orders) => $orders->where('fulfillment_status', 'delivered')])
+            ->orderBy('name')->get()
+            ->map(fn (User $user) => $user->only(['id', 'name', 'email', 'delivered_orders_count'])
+                + ['role' => AdminAccess::role($user) ?? 'disabled']);
     }
 
     public function createStaff(Request $request)
@@ -44,7 +47,7 @@ class AdminPeopleController extends Controller
             'password' => ['required', 'string', Password::min(12), 'max:72', function ($attribute, $value, $fail) {
                 if (is_string($value) && strlen($value) > 72) $fail('Mật khẩu vượt quá độ dài cho phép.');
             }],
-            'role' => ['required', Rule::in(['orders', 'catalog', 'reports'])],
+            'role' => ['required', Rule::in(AdminAccess::STAFF_ROLES)],
         ]);
 
         $user = new User(collect($data)->only(['name', 'email', 'password'])->all());
@@ -58,7 +61,7 @@ class AdminPeopleController extends Controller
 
     public function updateStaff(Request $request, User $user)
     {
-        $data = $request->validate(['role' => ['required', Rule::in(['orders', 'catalog', 'reports', 'disabled'])]]);
+        $data = $request->validate(['role' => ['required', Rule::in([...AdminAccess::STAFF_ROLES, 'disabled'])]]);
         return DB::transaction(function () use ($data, $user) {
             $staff = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             abort_unless($staff->admin_role && $staff->admin_role !== 'owner', 403, 'Không thể đổi quyền của quản trị chính.');

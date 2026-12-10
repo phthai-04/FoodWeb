@@ -8,6 +8,7 @@ use App\Models\Comment;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -19,18 +20,25 @@ class AdminOperationsTest extends TestCase
 
     public function test_order_progress_cod_and_export_use_real_order_data(): void
     {
-        $this->signIn();
+        $owner = $this->signIn();
         $order = $this->order();
         $path = '/api/admin/orders/'.$order->id;
-        $this->patchJson($path.'/status', ['status' => 'delivered'])->assertConflict();
+        $this->patchJson($path.'/status', ['status' => 'delivered'])->assertUnprocessable();
         $this->patchJson($path.'/status', ['status' => 'cancelled'])->assertUnprocessable();
         $this->postJson($path.'/cash')->assertConflict();
-        foreach (['confirmed', 'preparing', 'delivering', 'delivered'] as $progress) {
-            $this->patchJson($path.'/status', ['status' => $progress])->assertOk()
+        $this->signIn('kitchen');
+        foreach (['confirmed', 'preparing', 'ready'] as $progress) {
+            $this->patchJson('/api/admin/kitchen/orders/'.$order->id.'/status', ['status' => $progress])->assertOk()
                 ->assertJsonPath('fulfillment_status', $progress);
         }
+        $this->signIn('delivery');
+        $delivery = '/api/admin/delivery/orders/'.$order->id;
+        $this->postJson($delivery.'/claim')->assertOk()->assertJsonPath('fulfillment_status', 'delivering');
+        $this->patchJson($delivery.'/status', ['status' => 'delivered'])->assertOk()->assertJsonPath('fulfillment_status', 'delivered');
+        app('auth')->forgetGuards();
+        $this->withToken($owner->createToken('admin', ['admin'])->plainTextToken);
         $this->postJson($path.'/cash')->assertOk()->assertJsonPath('state', 1);
-        $this->postJson($path.'/cash')->assertOk()->assertJsonCount(5, 'events');
+        $this->postJson($path.'/cash')->assertOk()->assertJsonCount(6, 'events');
         $this->getJson('/api/admin/orders?status=delivered&q=%23'.$order->id)
             ->assertOk()->assertJsonPath('total', 1);
         $this->getJson('/api/admin/reports')->assertOk()
@@ -74,6 +82,51 @@ class AdminOperationsTest extends TestCase
         $this->getJson('/api/admin/reports')->assertForbidden();
     }
 
+    public function test_combined_overview_and_csv_use_the_same_date_range_and_report_permissions(): void
+    {
+        $delivered = $this->order();
+        $outside = $this->order();
+        $cancelled = $this->order();
+        foreach ([
+            [$delivered, '2026-12-10 00:00:00', 'delivered', 'Bánh mì', 2],
+            [$outside, '2026-12-09 23:59:00', 'delivered', 'Bún bò', 3],
+            [$cancelled, '2026-12-10 09:00:00', 'cancelled', 'Bánh mì', 20],
+        ] as [$order, $date, $status, $product, $quantity]) {
+            $order->forceFill([
+                'created_at' => CarbonImmutable::parse($date, 'Asia/Ho_Chi_Minh')->setTimezone(config('app.timezone')),
+                'fulfillment_status' => $status,
+                'state' => (int) ($status === 'delivered'),
+            ])->save();
+            $order->order_item()->create(['product_name' => $product, 'price' => 25000, 'quantity' => $quantity]);
+        }
+
+        $summary = '/api/admin/overview/order-summary';
+        $range = 'period=custom&from=2026-12-10&to=2026-12-10';
+        $export = '/api/admin/reports/export';
+        $this->signIn('reports');
+        $this->getJson($summary.'?'.$range)->assertOk()
+            ->assertJsonPath('summary.placed', 2)
+            ->assertJsonPath('summary.collected', 70000)
+            ->assertJsonCount(1, 'top')
+            ->assertJsonPath('top.0.product_name', 'Bánh mì')
+            ->assertJsonPath('top.0.portions', 2);
+        $this->getJson($summary.'?period=all')->assertOk()
+            ->assertJsonPath('summary.placed', 3)->assertJsonCount(2, 'top');
+
+        $csv = $this->get($export.'?'.$range)->assertDownload('food-pt-2026-12-10-2026-12-10.csv')->streamedContent();
+        $this->assertStringContainsString("\n".$delivered->id.',', $csv);
+        $this->assertStringNotContainsString("\n".$outside->id.',', $csv);
+        $allCsv = $this->get($export.'?period=all')->assertDownload('food-pt-toan-thoi-gian.csv')->streamedContent();
+        $this->assertStringContainsString("\n".$outside->id.',', $allCsv);
+        $this->getJson($summary.'?period=custom&from=2026-12-11&to=2026-12-10')
+            ->assertUnprocessable()->assertJsonValidationErrors('to');
+
+        $this->signIn('orders');
+        $this->getJson($summary.'?'.$range)->assertOk()
+            ->assertJsonPath('summary.placed', 2)->assertJsonMissingPath('top');
+        $this->getJson($export.'?period=all')->assertForbidden();
+    }
+
     public function test_store_settings_control_checkout_and_staff_cannot_promote_themselves(): void
     {
         $owner = $this->signIn();
@@ -105,6 +158,7 @@ class AdminOperationsTest extends TestCase
 
     private function signIn(string $role = 'owner'): User
     {
+        app('auth')->forgetGuards();
         $user = User::factory()->create(['is_admin' => true, 'admin_role' => $role]);
         $this->withToken($user->createToken('admin', ['admin'])->plainTextToken);
         return $user;

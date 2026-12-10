@@ -88,6 +88,10 @@ const getOrdersApi = () => axios.get('api/orders', {
   headers: { Authorization: `Bearer ${getToken()}` },
 });
 
+export const checkVnpayPaymentApi = (orderId) => axios.post(`api/vnpay/orders/${orderId}/check`, null, {
+  headers: { Authorization: `Bearer ${getToken()}` },
+});
+
 const postOrderApi = (order) => {
     return axios.post('api/orders', order, {
       headers: {

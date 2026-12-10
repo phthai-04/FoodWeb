@@ -11,7 +11,11 @@ class AdminAccess
         'orders' => ['orders', 'customers'],
         'catalog' => ['catalog', 'reviews'],
         'reports' => ['reports'],
+        'kitchen' => ['kitchen'],
+        'delivery' => ['delivery'],
     ];
+
+    public const STAFF_ROLES = ['orders', 'catalog', 'reports', 'kitchen', 'delivery'];
 
     public static function role(User $user): ?string
     {

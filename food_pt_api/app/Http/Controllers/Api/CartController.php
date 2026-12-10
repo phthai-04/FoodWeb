@@ -84,12 +84,14 @@ class CartController extends Controller
         if ($request->user()->id !== $cart->user_id) {
             return response()->json(['message' => 'Không có quyền'], 403);
         }
-        $request->validate(['quantity' => 'required|integer|min:1']);
-        $cart->quantity = $request->quantity;
+        $data = $request->validate(['quantity' => 'required|integer|min:1']);
+        $cart->quantity = (int) $data['quantity'];
         $cart->save();
 
         return response()->json([
             'message' => 'Cập nhật thành công',
+            'id' => $cart->id,
+            'quantity' => $cart->quantity,
         ]);
     }
 

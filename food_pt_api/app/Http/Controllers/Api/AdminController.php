@@ -43,19 +43,6 @@ class AdminController extends Controller
     {
         $permissions = AdminAccess::permissions($request->user());
         $data = [];
-        if (in_array('orders', $permissions, true) || in_array('reports', $permissions, true)) {
-            $date = now(AdminReportController::ZONE)->toDateString();
-            [$from, $until] = AdminReportController::bounds($date, $date);
-            $data['queue'] = Order::whereIn('fulfillment_status', ['pending', 'confirmed', 'preparing', 'delivering'])
-                ->selectRaw('fulfillment_status, COUNT(*) AS total')->groupBy('fulfillment_status')
-                ->pluck('total', 'fulfillment_status');
-            $data['collected'] = (int) Order::where('state', 1)->where('created_at', '>=', $from)->where('created_at', '<', $until)
-                ->selectRaw('SUM(product_amount + ship_fee) AS total')->value('total');
-        }
-        if (in_array('orders', $permissions, true)) {
-            $data['recent_orders'] = Order::with('user:id,name')->latest('id')->limit(6)
-                ->get(['id', 'user_id', 'fulfillment_status', 'product_amount', 'ship_fee', 'created_at']);
-        }
         if (in_array('catalog', $permissions, true)) {
             $data['catalog'] = [
                 'products' => Product::count(),
@@ -65,6 +52,21 @@ class AdminController extends Controller
             ];
         }
         return $data;
+    }
+
+    public function orderSummary(Request $request)
+    {
+        $permissions = AdminAccess::permissions($request->user());
+        $canReadReports = in_array('reports', $permissions, true);
+        abort_unless($canReadReports || in_array('orders', $permissions, true), 403);
+        [$from, $to] = AdminReportController::dates($request, 'day');
+        $orders = AdminReportController::orders($from, $to);
+        $result = ['from' => $from, 'to' => $to, 'summary' => AdminReportController::summary($orders)];
+        if ($canReadReports) {
+            $result['top'] = AdminReportController::top($orders);
+        }
+
+        return $result;
     }
 
     public function dashboard()

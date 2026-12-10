@@ -17,6 +17,7 @@ use App\Http\Middleware\EnsureRegistrationComplete;
 use App\Http\Middleware\RequireAdmin;
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AdminOrderController;
+use App\Http\Controllers\Api\FulfillmentController;
 use App\Http\Controllers\Api\AdminCategoryController;
 use App\Http\Controllers\Api\AdminProductController;
 use App\Http\Controllers\Api\AdminIngredientController;
@@ -30,13 +31,25 @@ Route::prefix('admin')->group(function () {
     Route::middleware(['auth:sanctum', RequireAdmin::class])->group(function () {
         Route::get('/current', [AdminController::class, 'current']);
         Route::get('/overview', [AdminController::class, 'overview']);
+        Route::get('/overview/order-summary', [AdminController::class, 'orderSummary']);
         Route::get('/dashboard', [AdminController::class, 'dashboard'])->middleware(RequireAdmin::class.':reports');
         Route::middleware(RequireAdmin::class.':orders')->group(function () {
             Route::get('/orders', [AdminOrderController::class, 'index']);
+            Route::get('/orders/today-progress', [AdminOrderController::class, 'todayProgress']);
             Route::get('/orders/{order}', [AdminOrderController::class, 'show']);
-            Route::patch('/orders/{order}/confirm', [AdminOrderController::class, 'confirm']);
             Route::patch('/orders/{order}/status', [AdminOrderController::class, 'status']);
             Route::post('/orders/{order}/cash', [AdminOrderController::class, 'recordCash']);
+            Route::post('/orders/{order}/reopen-delivery', [AdminOrderController::class, 'reopen']);
+        });
+        Route::middleware(RequireAdmin::class.':kitchen')->prefix('kitchen')->group(function () {
+            Route::get('/orders', [FulfillmentController::class, 'kitchen']);
+            Route::patch('/orders/{order}/status', [FulfillmentController::class, 'kitchenStatus'])->whereNumber('order');
+        });
+        Route::middleware(RequireAdmin::class.':delivery')->prefix('delivery')->group(function () {
+            Route::get('/orders', [FulfillmentController::class, 'delivery']);
+            Route::post('/orders/{order}/claim', [FulfillmentController::class, 'claim'])->whereNumber('order');
+            Route::patch('/orders/{order}/status', [FulfillmentController::class, 'deliveryStatus'])->whereNumber('order');
+            Route::post('/orders/{order}/cash', [FulfillmentController::class, 'deliveryCash'])->whereNumber('order');
         });
         Route::middleware(RequireAdmin::class.':catalog')->group(function () {
             Route::apiResource('categories', AdminCategoryController::class)->only(['store', 'update', 'destroy']);
@@ -83,12 +96,15 @@ Route::middleware('auth:sanctum')->group(function(){
         Route::apiResource('carts', CartController::class);
         Route::post('/comments', [CommentController::class, 'store']);
         Route::get('/vnpay/payment', [VNPayConTroller::class, 'createPayment'])->name('vnpay.payment');
+        Route::post('/vnpay/orders/{order}/check', [VNPayConTroller::class, 'checkPayment'])
+            ->whereNumber('order')->middleware('throttle:6,1');
         Route::get('/orders', [OrderController::class, 'index']);
         Route::post('/orders', [OrderController::class, 'store']);
     });
 });
 // 
 Route::get('/vnpay/return', [VNPayConTroller::class, 'vnpayReturn'])->name('vnpay.return');
+Route::get('/vnpay/ipn', [VNPayConTroller::class, 'ipn'])->name('vnpay.ipn');
 // 
 Route::post('/login',[AuthController::class,'login']);
 Route::middleware('throttle:8,1')->group(function () {

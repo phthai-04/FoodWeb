@@ -4,37 +4,52 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Support\OrderWorkflow;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class AdminOrderController extends Controller
 {
-    public const NEXT = [
-        'pending' => ['confirmed', 'cancelled'],
-        'confirmed' => ['preparing', 'cancelled'],
-        'preparing' => ['delivering', 'cancelled'],
-        'delivering' => ['delivered', 'cancelled'],
-        'delivered' => [],
-        'cancelled' => [],
-    ];
+    public function __construct(private OrderWorkflow $workflow) {}
+
+    public function todayProgress()
+    {
+        $date = now(AdminReportController::ZONE)->toDateString();
+        [$from, $until] = AdminReportController::bounds($date, $date);
+        $groups = Order::where('created_at', '>=', $from)->where('created_at', '<', $until)
+            ->selectRaw('fulfillment_status, COUNT(*) AS total')
+            ->selectRaw(AdminReportController::COLLECTED_SQL)
+            ->groupBy('fulfillment_status')->get();
+        $counts = $groups->pluck('total', 'fulfillment_status')->map(fn ($total) => (int) $total);
+
+        return [
+            'date' => $date,
+            'total' => $counts->sum(),
+            'counts' => $counts,
+            'collected' => (int) $groups->sum('collected'),
+        ];
+    }
 
     public function index(Request $request)
     {
         $filters = $request->validate([
             'page' => 'sometimes|integer|min:1',
             'per_page' => 'sometimes|integer|min:1|max:50',
-            'status' => ['nullable', Rule::in(array_keys(self::NEXT))],
+            'status' => ['nullable', Rule::in(array_keys(OrderWorkflow::NEXT))],
             'q' => 'nullable|string|max:100',
             'date' => 'nullable|date_format:Y-m-d',
             'customer_id' => 'nullable|integer|min:1',
+            'courier_id' => 'nullable|integer|min:1',
         ]);
-        $orders = Order::with(['user:id,name', 'order_item:id,order_id,product_name,price,quantity']);
+        $orders = Order::with(['user:id,name', 'courier:id,name', 'order_item:id,order_id,product_name,price,quantity']);
         if (filled($filters['status'] ?? null)) {
             $orders->where('fulfillment_status', $filters['status']);
         }
         if (filled($filters['customer_id'] ?? null)) {
             $orders->where('user_id', $filters['customer_id']);
+        }
+        if (filled($filters['courier_id'] ?? null)) {
+            $orders->where('delivery_user_id', $filters['courier_id']);
         }
         if (filled($filters['date'] ?? null)) {
             [$from, $until] = AdminReportController::bounds($filters['date'], $filters['date']);
@@ -55,61 +70,33 @@ class AdminOrderController extends Controller
         return $orders->latest('id')->paginate($filters['per_page'] ?? 12, [
             'id', 'user_id', 'ship_address', 'ship_phone', 'product_amount', 'ship_fee',
             'pay_method', 'state', 'confirmed_at', 'fulfillment_status', 'created_at', 'cancellation_reason',
+            'delivery_user_id',
         ]);
     }
 
     public function show(Order $order)
     {
-        return $order->load(['user:id,name', 'order_item', 'events.actor:id,name']);
-    }
-
-    public function confirm(Request $request, Order $order)
-    {
-        return $this->transition($request, $order->id, 'confirmed');
+        return $order->load(['user:id,name', 'courier:id,name', 'order_item', 'events.actor:id,name'])
+            ->makeVisible('delivery_failure_reason');
     }
 
     public function status(Request $request, Order $order)
     {
         $data = $request->validate([
-            'status' => ['required', Rule::in(array_keys(self::NEXT))],
-            'reason' => 'required_if:status,cancelled|nullable|string|max:255',
-        ], ['reason.required_if' => 'Vui lòng ghi lý do hủy đơn.']);
+            'status' => 'required|in:cancelled',
+            'reason' => 'required|string|max:255',
+        ], ['reason.required' => 'Vui lòng ghi lý do hủy.']);
 
-        return $this->transition($request, $order->id, $data['status'], $data['reason'] ?? null);
+        return $this->show($this->workflow->transition($order->id, $request->user(), $data['status'], $data['reason'] ?? null));
     }
 
     public function recordCash(Request $request, Order $order)
     {
-        return DB::transaction(function () use ($request, $order) {
-            $target = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
-            abort_unless((int) $target->pay_method === 0, 409, 'Chỉ có thể ghi nhận thu tiền cho đơn COD.');
-            abort_unless(in_array($target->fulfillment_status, ['delivering', 'delivered'], true),
-                409, 'Chỉ ghi nhận thu tiền khi đơn đang giao hoặc đã giao.');
-            if ((int) $target->state !== 1) {
-                $target->forceFill(['state' => 1, 'pay_date' => now()->toIso8601String()])->save();
-                $target->events()->create(['user_id' => $request->user()->id, 'action' => 'cash_received']);
-            }
-
-            return $this->show($target);
-        });
+        return $this->show($this->workflow->recordCash($order->id, $request->user()));
     }
 
-    private function transition(Request $request, int $id, string $next, ?string $reason = null)
+    public function reopen(Request $request, Order $order)
     {
-        return DB::transaction(function () use ($request, $id, $next, $reason) {
-            $order = Order::whereKey($id)->lockForUpdate()->firstOrFail();
-            if ($order->fulfillment_status === $next) {
-                return $this->show($order);
-            }
-            abort_unless(in_array($next, self::NEXT[$order->fulfillment_status] ?? [], true),
-                409, 'Trạng thái đơn đã thay đổi. Hãy tải lại và thử lại.');
-            $order->fulfillment_status = $next;
-            if ($next === 'confirmed') $order->confirmed_at = now();
-            if ($next === 'cancelled') $order->cancellation_reason = $reason;
-            $order->save();
-            $order->events()->create(['user_id' => $request->user()->id, 'action' => $next, 'note' => $reason]);
-
-            return $this->show($order);
-        });
+        return $this->show($this->workflow->reopen($order->id, $request->user()));
     }
 }

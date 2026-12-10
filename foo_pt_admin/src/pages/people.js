@@ -76,7 +76,7 @@ export function ReviewPage() {
     </>;
 }
 
-const roles = ['orders', 'catalog', 'reports'];
+const roles = ['orders', 'catalog', 'reports', 'kitchen', 'delivery'];
 
 export function StaffPage() {
     const result = useAdminData('api/admin/staff');
@@ -96,14 +96,17 @@ export function StaffPage() {
     }
 
     return <>
-        <PageTitle title="Nhân viên" description="Cấp quyền cho từng nhóm công việc.">
+        <PageTitle title="Nhân viên" description="Cấp quyền và theo dõi số đơn đã giao của từng nhân viên.">
             <button className="admin-primary" onClick={() => { action.setError(''); setRecord({ role: 'orders' }); }}><FiPlus /> Thêm nhân viên</button>
         </PageTitle>
         <section className="admin-panel">
             <Load result={result} empty={!rows.length && 'Chưa có nhân viên.'}>
-                <div className="admin-table"><table><thead><tr><th>Tài khoản</th><th>Quyền</th><th>Thao tác</th></tr></thead>
+                <div className="admin-table"><table><thead><tr><th>Tài khoản</th><th>Quyền</th><th>Đơn đã giao</th><th>Thao tác</th></tr></thead>
                     <tbody>{rows.map((staff) => <tr key={staff.id}><td><strong>{staff.name}</strong><small>{staff.email}</small></td>
                         <td><Badge tone={staff.role === 'disabled' ? 'cancelled' : 'neutral'}>{roleLabels[staff.role]}</Badge></td>
+                        <td>{staff.delivered_orders_count > 0
+                            ? <Link to={`/admin/orders?courier_id=${staff.id}&status=delivered`}>{staff.delivered_orders_count} đơn</Link>
+                            : staff.role === 'delivery' ? '0 đơn' : '—'}</td>
                         <td>{staff.role === 'owner' ? '—' : <button onClick={() => { action.setError(''); setRecord(staff); }}>Đổi quyền</button>}</td>
                     </tr>)}</tbody>
                 </table></div>

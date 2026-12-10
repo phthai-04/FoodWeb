@@ -7,6 +7,7 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Models\StoreSetting;
 use App\Models\User;
+use App\Support\Vnpay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -30,6 +31,7 @@ class OrderController extends Controller
             'pay_method' => 'required|integer|in:0,1',
             'ship_phone' => ['required', 'string', 'regex:/^\+?[0-9]{8,15}\z/'],
             'ship_address' => 'required|string|max:255',
+            'kitchen_note' => 'nullable|string|max:255',
             'order_items' => 'required|array|min:1',
             'order_items.*.id' => 'required|integer|distinct|min:1',
             'order_items.*.quantity' => 'required|integer|min:1',
@@ -44,15 +46,19 @@ class OrderController extends Controller
         $userId = $request->user()->id;
         $payMethod = (int) $data['pay_method'];
         $settings = StoreSetting::current();
-        if ($payMethod === 1 && !$settings->vnpay_enabled) {
+        if ($payMethod === 1 && (!$settings->vnpay_enabled || !Vnpay::configured())) {
             throw ValidationException::withMessages(['pay_method' => 'VNPay đang tạm ngưng. Vui lòng chọn thanh toán khi nhận hàng.']);
         }
         $requestKey = isset($data['request_key']) ? strtolower($data['request_key']) : null;
         $lines = collect($data['order_items'])->keyBy('id')->sortKeys();
-        $fingerprint = $requestKey ? hash('sha256', json_encode([
+        $fingerprintParts = [
             $payMethod, $data['ship_phone'], $data['ship_address'],
             $lines->map(fn ($item) => (int) $item['quantity'])->all(),
-        ], JSON_THROW_ON_ERROR)) : null;
+        ];
+        if (filled($data['kitchen_note'] ?? null)) {
+            $fingerprintParts[] = $data['kitchen_note'];
+        }
+        $fingerprint = $requestKey ? hash('sha256', json_encode($fingerprintParts, JSON_THROW_ON_ERROR)) : null;
 
         $order = DB::transaction(function () use ($data, $userId, $lines, $payMethod, $requestKey, $fingerprint, $settings) {
             if ($requestKey) {
@@ -101,6 +107,7 @@ class OrderController extends Controller
                 'ship_fee' => $settings->delivery_fee,
                 'ship_address' => $data['ship_address'],
                 'ship_phone' => $data['ship_phone'],
+                'kitchen_note' => $data['kitchen_note'] ?? null,
                 'pay_method' => $payMethod,
                 'pay_code' => $payMethod === 1 ? Str::random(32) : null,
                 'state' => 0,
@@ -113,38 +120,9 @@ class OrderController extends Controller
         }, 3);
 
         if ($payMethod === 1 && (int) $order->state !== 1) {
-            return response()->json(['status' => '00', 'vnp_Url' => $this->paymentUrl($request, $order)]);
+            return response()->json(['status' => '00', 'vnp_Url' => Vnpay::paymentUrl($request, $order)]);
         }
 
         return response()->json(['status' => '00', 'redirect_url' => null, 'order' => $order]);
-    }
-
-    private function paymentUrl(Request $request, Order $order): string
-    {
-        $vnp_TmnCode = "CUQPKO1T";
-        $vnp_HashSecret = "9Y90YPMR357XVC99TSWSDQ3MR4OE9HGE";
-        $vnp_Url = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
-
-        $inputData = [
-            'vnp_Version' => '2.1.0',
-            'vnp_TmnCode' => $vnp_TmnCode,
-            'vnp_Amount' => ($order->product_amount + $order->ship_fee) * 100,
-            'vnp_Command' => 'pay',
-            'vnp_CreateDate' => now()->format('YmdHis'),
-            'vnp_CurrCode' => 'VND',
-            'vnp_IpAddr' => $request->ip(),
-            'vnp_Locale' => 'vn',
-            'vnp_OrderInfo' => 'Thanh toán đơn hàng #'.$order->pay_code,
-            'vnp_OrderType' => 'billpayment',
-            'vnp_ReturnUrl' => route('vnpay.return'),
-            'vnp_TxnRef' => $order->pay_code,
-        ];
-        if ($request->filled('bank_code') && is_string($request->input('bank_code'))) {
-            $inputData['vnp_BankCode'] = $request->input('bank_code');
-        }
-
-        ksort($inputData);
-        $query = http_build_query($inputData);
-        return $vnp_Url.'?'.$query.'&vnp_SecureHash='.hash_hmac('sha512', $query, $vnp_HashSecret);
     }
 }

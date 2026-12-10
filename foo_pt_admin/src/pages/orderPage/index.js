@@ -1,22 +1,34 @@
 import { useState } from 'react';
-import { FiArrowRight } from 'react-icons/fi';
+import { FiArrowRight, FiCheckCircle, FiClipboard, FiClock, FiPackage, FiTruck, FiXCircle } from 'react-icons/fi';
+import { Link } from 'react-router-dom';
 import { adminSend } from '../../axios/admin_api';
 import { Badge, dateTime, Layer, Load, Message, money, orderLabels, PageTitle, Pager, Search, useAction, useAdminData, useListParams } from '../../components/adminUi';
 
-const nextStatus = { pending: 'confirmed', confirmed: 'preparing', preparing: 'delivering', delivering: 'delivered' };
-const nextLabel = { pending: 'Xác nhận đơn', confirmed: 'Bắt đầu chuẩn bị', preparing: 'Chuyển sang đang giao', delivering: 'Đánh dấu đã giao' };
-const statusOptions = ['pending', 'confirmed', 'preparing', 'delivering', 'delivered', 'cancelled'];
+const progressItems = [
+    ['', 'Tổng đơn', FiClipboard],
+    ['pending', 'Đơn mới', FiClock],
+    ['confirmed', 'Đã xác nhận', FiCheckCircle],
+    ['preparing', 'Đang chuẩn bị', FiPackage],
+    ['ready', 'Sẵn sàng giao', FiPackage],
+    ['delivering', 'Đang giao', FiTruck],
+    ['delivered', 'Đã giao thành công', FiCheckCircle],
+    ['delivery_failed', 'Giao không thành công', FiXCircle],
+];
+const statusOptions = [...progressItems.slice(1).map(([status]) => status), 'cancelled'];
 const paymentStatus = (order) => Number(order.state) === 1 ? 'Đã thanh toán' : 'Chưa thanh toán';
 
 export default function OrderPage() {
     const [filters, update] = useListParams();
+    const progress = useAdminData('api/admin/orders/today-progress', {}, 8000);
     const result = useAdminData('api/admin/orders', {
-        q: filters.q, status: filters.status, date: filters.date, page: filters.page, customer_id: filters.customer_id,
+        q: filters.q, status: filters.status, date: filters.date, page: filters.page,
+        customer_id: filters.customer_id, courier_id: filters.courier_id,
     });
     const rows = result.data?.data ?? [];
 
     return <>
         <PageTitle title="Đơn hàng" description="Theo dõi tiến độ, giao hàng và thanh toán." />
+        <TodayProgress result={progress} />
         <section className="admin-panel">
             <div className="admin-toolbar">
                 <Search value={filters.q} placeholder="Mã đơn, khách hoặc số điện thoại" onSearch={(q) => update({ q })} />
@@ -26,6 +38,7 @@ export default function OrderPage() {
                 </select></label>
                 <label>Ngày đặt <input type="date" value={filters.date ?? ''} onChange={(e) => update({ date: e.target.value })} /></label>
                 {filters.customer_id && <button type="button" onClick={() => update({ customer_id: '' })}>Bỏ lọc khách hàng</button>}
+                {filters.courier_id && <button type="button" onClick={() => update({ courier_id: '' })}>Bỏ lọc nhân viên giao hàng</button>}
             </div>
             <Load result={result} empty={!rows.length && 'Không có đơn hàng phù hợp.'}>
                 <div className="admin-table"><table>
@@ -34,7 +47,7 @@ export default function OrderPage() {
                         <td><strong>#{order.id}</strong></td>
                         <td>{order.user?.name ?? 'Khách hàng'}</td>
                         <td>{dateTime(order.created_at)}</td>
-                        <td><Badge status={order.fulfillment_status} /></td>
+                        <td><Badge status={order.fulfillment_status} />{order.courier && order.fulfillment_status !== 'ready' && <small>{order.courier.name}</small>}</td>
                         <td>{paymentStatus(order)}<small>{Number(order.pay_method) === 0 ? 'COD' : 'VNPay'}</small></td>
                         <td className="admin-money">{money(Number(order.product_amount) + Number(order.ship_fee))}</td>
                         <td><button className="admin-icon-button" type="button" aria-label={`Mở đơn #${order.id}`}
@@ -45,10 +58,33 @@ export default function OrderPage() {
             </Load>
         </section>
         {filters.order && /^\d+$/.test(filters.order) && (
-            <OrderDrawer key={filters.order} id={filters.order} onChange={result.reload}
+            <OrderDrawer key={filters.order} id={filters.order} onChange={() => { result.reload(); progress.reload(); }}
                 close={() => update({ order: '', page: filters.page ?? '' })} />
         )}
     </>;
+}
+
+function TodayProgress({ result }) {
+    const progress = result.data;
+    return <section className="admin-panel">
+        <div className="admin-section-title"><h2>Tiến độ đơn hàng hôm nay</h2><span>Theo ngày đặt đơn</span></div>
+        <Load result={result}>
+            {progress && <>
+                <div className="admin-metrics">
+                    {progressItems.map(([status, label, Icon]) => {
+                        const query = new URLSearchParams({ date: progress.date });
+                        if (status) query.set('status', status);
+                        const count = status ? progress.counts[status] ?? 0 : progress.total;
+
+                        return <Link className="admin-metric" key={label} to={`/admin/orders?${query}`}>
+                            <Icon aria-hidden="true" /><span>{label}</span><strong>{count}</strong>
+                        </Link>;
+                    })}
+                </div>
+                <p className="admin-today-revenue">Tổng doanh thu hôm nay <strong>{money(progress.collected)}</strong></p>
+            </>}
+        </Load>
+    </section>;
 }
 
 function OrderDrawer({ id, close, onChange }) {
@@ -57,7 +93,7 @@ function OrderDrawer({ id, close, onChange }) {
     const [cancelling, setCancelling] = useState(false);
     const order = result.data;
     const status = order?.fulfillment_status;
-    const next = nextStatus[status];
+    const canCancel = ['pending', 'confirmed', 'preparing'].includes(status);
 
     async function update(method, endpoint, data) {
         if (await action.run(() => adminSend(method, `api/admin/orders/${id}/${endpoint}`, data))) {
@@ -83,15 +119,23 @@ function OrderDrawer({ id, close, onChange }) {
                         <li><span>Phí giao</span><strong>{money(order.ship_fee)}</strong></li>
                         <li><strong>Tổng cộng</strong><strong>{money(Number(order.product_amount) + Number(order.ship_fee))}</strong></li>
                     </ul>
+                    {order.kitchen_note && <p className="admin-muted">Ghi chú bếp: {order.kitchen_note}</p>}
                 </div>
+                {(order.courier || ['ready', 'delivering', 'delivery_failed'].includes(status)) && <div className="admin-detail-group">
+                    <h3>Giao hàng</h3>
+                    <p className="admin-muted">{order.courier && status !== 'ready'
+                        ? `Nhân viên giao hàng: ${order.courier.name}` : 'Đang chờ nhân viên nhận giao.'}</p>
+                    {order.delivery_failure_reason && <p className="admin-alert">Giao không thành công: {order.delivery_failure_reason}</p>}
+                    {status === 'delivery_failed' && <button className="admin-primary" type="button" disabled={action.busy}
+                        onClick={() => update('post', 'reopen-delivery')}>Mở lại để nhận giao</button>}
+                </div>}
                 <Message error={action.error} />
                 <div className="admin-buttons">
-                    {next && <button className="admin-primary" disabled={action.busy} onClick={() => update('patch', 'status', { status: next })}>{nextLabel[status]}</button>}
                     {Number(order.pay_method) === 0 && Number(order.state) !== 1 && ['delivering', 'delivered'].includes(status) &&
                         <button disabled={action.busy} onClick={() => {
                             if (window.confirm('Xác nhận cửa hàng đã nhận đủ tiền mặt cho đơn này?')) update('post', 'cash');
                         }}>Ghi nhận đã thu COD</button>}
-                    {next && !cancelling && <button type="button" className="admin-danger-quiet" disabled={action.busy} onClick={() => setCancelling(true)}>Hủy đơn</button>}
+                    {canCancel && !cancelling && <button type="button" className="admin-danger-quiet" disabled={action.busy} onClick={() => setCancelling(true)}>Hủy đơn</button>}
                 </div>
                 {cancelling && <form className="admin-form admin-detail-group" onSubmit={(event) => {
                     event.preventDefault();

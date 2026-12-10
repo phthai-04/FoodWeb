@@ -1,46 +1,20 @@
-import { FiArrowRight, FiBox, FiCheckCircle, FiClock, FiPackage, FiTruck } from 'react-icons/fi';
+import { FiBox, FiDownload } from 'react-icons/fi';
 import { Link, useOutletContext } from 'react-router-dom';
-import { Badge, dateTime, Load, money, OrderLink, PageTitle, useAdminData } from '../../components/adminUi';
-
-const queue = [
-    ['pending', 'Đơn mới', FiClock],
-    ['confirmed', 'Đã xác nhận', FiCheckCircle],
-    ['preparing', 'Đang chuẩn bị', FiPackage],
-    ['delivering', 'Đang giao', FiTruck],
-];
+import { adminSend } from '../../axios/admin_api';
+import { Load, Message, money, PageTitle, useAction, useAdminData, useListParams } from '../../components/adminUi';
 
 export default function StatisticPage() {
     const admin = useOutletContext();
-    const result = useAdminData('api/admin/overview');
-    const canReadOrders = admin.permissions.includes('orders');
+    const canReadCatalog = admin.permissions.includes('catalog');
+    const canReadReports = admin.permissions.includes('reports');
+    const canReadSummary = admin.permissions.includes('orders') || canReadReports;
+    const result = useAdminData(canReadCatalog ? 'api/admin/overview' : null);
     const data = result.data;
 
     return <>
         <PageTitle title="Tổng quan" description="Theo dõi đơn và thực đơn của Food PT." />
+        {canReadSummary && <OrderSummary canReadReports={canReadReports} />}
         <Load result={result}>
-            {data?.queue && <section className="admin-panel">
-                <div className="admin-section-title"><h2>Tiến độ đơn hàng</h2><span>Các đơn đang xử lý</span></div>
-                <div className="admin-metrics">
-                    {queue.map(([key, label, Icon]) => {
-                        const content = <><Icon aria-hidden="true" /><span>{label}</span><strong>{data.queue[key] ?? 0}</strong></>;
-                        return canReadOrders
-                            ? <Link className="admin-metric" key={key} to={`/admin/orders?status=${key}`}>{content}</Link>
-                            : <div className="admin-metric" key={key}>{content}</div>;
-                    })}
-                </div>
-                <p className="admin-dashboard-total">Đã thu từ đơn đặt hôm nay <strong>{money(data.collected)}</strong></p>
-            </section>}
-            {data?.recent_orders && <section className="admin-panel">
-                <div className="admin-section-title"><h2>Đơn gần đây</h2><Link className="admin-inline" to="/admin/orders">Xem tất cả <FiArrowRight /></Link></div>
-                {data.recent_orders.length ? <div className="admin-table"><table>
-                    <thead><tr><th>Mã đơn</th><th>Khách</th><th>Ngày đặt</th><th>Tiến độ</th><th>Tổng cộng</th></tr></thead>
-                    <tbody>{data.recent_orders.map((order) => <tr key={order.id}>
-                        <td><OrderLink id={order.id} /></td><td>{order.user?.name ?? 'Khách hàng'}</td>
-                        <td>{dateTime(order.created_at)}</td><td><Badge status={order.fulfillment_status} /></td>
-                        <td className="admin-money">{money(Number(order.product_amount) + Number(order.ship_fee))}</td>
-                    </tr>)}</tbody>
-                </table></div> : <p className="admin-empty">Chưa có đơn hàng.</p>}
-            </section>}
             {data?.catalog && <section className="admin-panel">
                 <div className="admin-section-title"><h2>Thực đơn</h2><Link className="admin-inline" to="/admin/products"><FiBox /> Quản lý món</Link></div>
                 <div className="admin-metrics">
@@ -50,5 +24,77 @@ export default function StatisticPage() {
                 </div>
             </section>}
         </Load>
+    </>;
+}
+
+const periods = [['day', 'Ngày'], ['month', 'Tháng'], ['quarter', 'Quý'], ['year', 'Năm'],
+    ['all', 'Toàn thời gian'], ['custom', 'Khoảng ngày']];
+const formatDate = (date) => date.split('-').reverse().join('/');
+const orderCount = new Intl.NumberFormat('vi-VN');
+
+function OrderSummary({ canReadReports }) {
+    const [filters, update] = useListParams();
+    const action = useAction();
+    const period = filters.period ?? (filters.from && filters.to ? 'custom' : 'day');
+    const date = filters.date || new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+    const fromDate = filters.from || date;
+    const toDate = filters.to || date;
+    const result = useAdminData('api/admin/overview/order-summary', {
+        period,
+        ...(period === 'custom' ? { from: fromDate, to: toDate } : { date: period === 'all' ? undefined : date }),
+    });
+    const { from, to, summary, top } = result.data ?? {};
+
+    async function download() {
+        await action.run(async () => {
+            const params = new URLSearchParams(from ? { from, to } : { period: 'all' });
+            const { data } = await adminSend('get', `api/admin/reports/export?${params}`, null, { responseType: 'blob' });
+            const url = URL.createObjectURL(data);
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = from ? `food-pt-${from}-${to}.csv` : 'food-pt-toan-thoi-gian.csv';
+            anchor.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+    }
+
+    return <>
+        <section className="admin-panel">
+            <div className="admin-section-title"><h2>Doanh thu và số lượng đơn</h2><span>Theo ngày đặt đơn</span></div>
+            <form className="admin-toolbar" onSubmit={(event) => {
+                event.preventDefault();
+                if (period === 'custom') update(Object.fromEntries(new FormData(event.currentTarget)));
+            }}>
+                <label>Kỳ thống kê <select value={period} onChange={(event) => update({ period: event.target.value })}>
+                    {periods.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select></label>
+                {period === 'custom' ? <>
+                    <label>Từ ngày <input key={fromDate} type="date" name="from" defaultValue={fromDate} required /></label>
+                    <label>Đến ngày <input key={toDate} type="date" name="to" defaultValue={toDate} required /></label>
+                    <button type="submit">Áp dụng</button>
+                </> : period !== 'all' && <label>Ngày trong kỳ <input type="date" value={date}
+                    onChange={(event) => update({ date: event.target.value })} /></label>}
+                {canReadReports && <button type="button" className="admin-primary" disabled={!summary || action.busy}
+                    onClick={download}><FiDownload aria-hidden="true" /> Xuất CSV</button>}
+            </form>
+            <Message error={action.error} />
+            <Load result={result}>
+                {summary && <>
+                    <p className="admin-muted">{!from ? 'Toàn thời gian' : from === to ? formatDate(from) : `${formatDate(from)} – ${formatDate(to)}`}</p>
+                    <div className="admin-metrics">
+                        <div className="admin-metric"><span>Doanh thu đã thu</span><strong>{money(summary.collected)}</strong></div>
+                        <div className="admin-metric"><span>Đơn đã đặt</span><strong>{orderCount.format(summary.placed)}</strong></div>
+                        <div className="admin-metric"><span>Đơn hoàn thành</span><strong>{orderCount.format(summary.delivered)}</strong></div>
+                        <div className="admin-metric"><span>Đơn đã hủy</span><strong>{orderCount.format(summary.cancelled)}</strong></div>
+                    </div>
+                </>}
+            </Load>
+        </section>
+        {top && <section className="admin-panel">
+            <div className="admin-section-title"><h2>Món bán chạy</h2><span>Tính theo các đơn đã giao</span></div>
+            {top.length ? <ol className="admin-line-list">{top.map(({ product_name, portions }) =>
+                <li key={product_name}><span>{product_name}</span><strong>{orderCount.format(portions)} phần</strong></li>)}</ol>
+                : <p className="admin-empty">Chưa có món đã giao trong kỳ.</p>}
+        </section>}
     </>;
 }

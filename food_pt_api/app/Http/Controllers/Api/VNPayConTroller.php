@@ -2,88 +2,103 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\StoreSetting;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Order;
+use App\Models\StoreSetting;
+use App\Support\Vnpay;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
 class VNPayConTroller extends Controller
 {
-    public function createPayment(Request $request)
+    public function createPayment(Request $request): JsonResponse
     {
-        abort_unless(StoreSetting::current()->vnpay_enabled, 503, 'VNPay đang tạm ngưng.');
-        $vnp_TmnCode = "WNXIQUTX"; //Mã định danh merchant kết nối (Terminal Id)
-        $vnp_HashSecret = "DOGHF13DGKWT0UXUML05NM5O09YI6FAL";
-        $vnp_Url = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"; // URL test
-        $vnp_Returnurl = route('vnpay.return'); // Link callback
+        abort_unless(StoreSetting::current()->vnpay_enabled && Vnpay::configured(), 503, 'VNPay đang tạm ngưng.');
+        $data = $request->validate(['order_id' => 'required|integer|min:1']);
+        $order = Order::where('user_id', $request->user()->id)->where('pay_method', 1)->findOrFail($data['order_id']);
+        abort_if((int) $order->state !== 0 || $order->fulfillment_status === 'cancelled' || blank($order->pay_code),
+            409, 'Đơn hàng không thể thanh toán.');
 
-        $vnp_TxnRef = rand(1,10000);
-        $vnp_OrderInfo = 'Thanh toán đơn hàng #' . $vnp_TxnRef;
-        $vnp_OrderType = 'billpayment';
-        $vnp_Amount = $request->amount * 100; // VNPay cần x100
-        $vnp_Locale = 'vn';
-        $vnp_BankCode = $request->bank_code ?? '';
-        $vnp_IpAddr = $request->ip();
+        return response()->json(['vnp_Url' => Vnpay::paymentUrl($request, $order)]);
+    }
 
-        $inputData = array(
-            "vnp_Version" => "2.1.0",
-            "vnp_TmnCode" => $vnp_TmnCode,
-            "vnp_Amount" => $vnp_Amount,
-            "vnp_Command" => "pay",
-            "vnp_CreateDate" => now()->format('YmdHis'),
-            "vnp_CurrCode" => "VND",
-            "vnp_IpAddr" => $vnp_IpAddr,
-            "vnp_Locale" => $vnp_Locale,
-            "vnp_OrderInfo" => $vnp_OrderInfo,
-            "vnp_OrderType" => $vnp_OrderType,
-            "vnp_ReturnUrl" => $vnp_Returnurl,
-            "vnp_TxnRef" => $vnp_TxnRef
-        );
+    public function ipn(Request $request): JsonResponse
+    {
+        $fields = Vnpay::verifiedFields($request);
+        [$code, $message, $orderId] = $fields === null
+            ? ['97', 'Invalid signature', null]
+            : $this->processIpn($fields);
 
-        if (isset($vnp_BankCode) && $vnp_BankCode != "") {
-            $inputData['vnp_BankCode'] = $vnp_BankCode;
+        if ($request->query->has('vnp_SecureHash') || $request->query->has('vnp_TxnRef')) {
+            Log::info('VNPay IPN processed', [
+                'order_id' => $orderId,
+                'signature_valid' => $fields !== null,
+                'payment_success_reported' => $fields === null ? null : $this->isSuccessfulPayment($fields),
+                'rsp_code' => $code,
+            ]);
         }
 
-        ksort($inputData);
-        $query = "";
-        $i = 0;
-        $hashdata = "";
-        foreach ($inputData as $key => $value) {
-            if ($i == 1) {
-                $hashdata .= '&' . urlencode($key) . "=" . urlencode($value);
-            } else {
-                $hashdata .= urlencode($key) . "=" . urlencode($value);
-                $i = 1;
+        return response()->json(['RspCode' => $code, 'Message' => $message]);
+    }
+
+    private function processIpn(array $fields): array
+    {
+        if (blank($fields['vnp_TxnRef'] ?? null)) {
+            return ['01', 'Order not found', null];
+        }
+        if (!isset($fields['vnp_ResponseCode'], $fields['vnp_TransactionStatus'])) {
+            return ['99', 'Invalid transaction status', null];
+        }
+
+        return DB::transaction(function () use ($fields) {
+            $order = Order::where('pay_method', 1)->where('pay_code', $fields['vnp_TxnRef'])
+                ->lockForUpdate()->first();
+            if (!$order) {
+                return ['01', 'Order not found', null];
             }
-            $query .= urlencode($key) . "=" . urlencode($value) . '&';
-        }
+            if (!Vnpay::matchesAmount($order, $fields['vnp_Amount'] ?? null)) {
+                return ['04', 'Invalid amount', $order->id];
+            }
+            if ((int) $order->state === 1) {
+                return ['02', 'Order already confirmed', $order->id];
+            }
+            if ($this->isSuccessfulPayment($fields)) {
+                Vnpay::recordPayment($order, $fields['vnp_PayDate'] ?? null);
+            }
 
-        $vnp_Url = $vnp_Url . "?" . $query;
-        if (isset($vnp_HashSecret)) {
-            $vnpSecureHash =   hash_hmac('sha512', $hashdata, $vnp_HashSecret);//  
-            $vnp_Url .= 'vnp_SecureHash=' . $vnpSecureHash;
-        }
-
-        return response()->json([
-            'vnp_Url'=>$vnp_Url,
-        ]); 
+            return ['00', 'Confirm success', $order->id];
+        }, 3);
     }
 
-    public function vnpayReturn(Request $request)
+    public function vnpayReturn(Request $request): RedirectResponse
     {
-        abort_unless(StoreSetting::current()->vnpay_enabled, 503, 'VNPay đang tạm ngưng.');
-        $inputData = $request->all();
-
-        if ($inputData['vnp_ResponseCode'] == '00') {
-            $order=Order::where('pay_code',$request->vnp_TxnRef)->first();
-            $order->state = 1; // 1 = đã thanh toán
-            $order->pay_date =$request->vnp_PayDate; // nếu có cột ngày giờ thanh toán
-            $order->save();
-            return response()->json(['message' => 'Thanh toán thành công!', 'data' => $inputData]);
+        $fields = Vnpay::verifiedFields($request);
+        abort_unless($fields, 400, 'Không xác minh được phản hồi từ VNPay.');
+        $order = Order::where('pay_method', 1)->where('pay_code', $fields['vnp_TxnRef'] ?? '')->firstOrFail();
+        abort_unless(Vnpay::matchesAmount($order, $fields['vnp_Amount'] ?? null), 400, 'Số tiền thanh toán không khớp.');
+        if ((int) $order->state === 1) {
+            $result = 'paid';
+        } elseif ($this->isSuccessfulPayment($fields)) {
+            $result = Vnpay::reconcile($order, $request->ip()) ? 'paid' : 'pending';
         } else {
-            // Thất bại
-            return response()->json(['message' => 'Thanh toán thất bại!', 'data' => $inputData]);
+            $result = 'failed';
         }
+
+        $query = http_build_query(['vnpay' => $result, 'order' => $order->id]);
+        return redirect()->away(rtrim(config('app.frontend_url'), '/').'/cart?'.$query);
     }
 
+    public function checkPayment(Request $request, int $order): JsonResponse
+    {
+        $payment = Order::where('user_id', $request->user()->id)->where('pay_method', 1)->findOrFail($order);
+        return response()->json(['state' => (int) Vnpay::reconcile($payment, $request->ip())]);
+    }
 
+    private function isSuccessfulPayment(array $fields): bool
+    {
+        return ($fields['vnp_ResponseCode'] ?? null) === '00' && ($fields['vnp_TransactionStatus'] ?? null) === '00';
+    }
 }
